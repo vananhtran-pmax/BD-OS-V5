@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMAX BD OS — 4-Agent Demo với Real Data</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0B1529;--card:#111D35;--card2:#0D1A30;--border:#1E3560;
+  --a1:#8B5CF6;--a2:#1A56B0;--a3:#D4890A;--a4:#197347;
+  --red:#E74C3C;--amber:#F5A623;--green:#27AE60;--teal:#17A2B8;
+  --txt:#D0DFF0;--muted:#5A7A9A;--white:#FFF;--light:#A8C8F8;
+}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,Arial,sans-serif;min-height:100vh}
+
+.top-bar{background:linear-gradient(135deg,#0D1B3E,#152A55);border-bottom:2px solid var(--a1);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+.top-bar h1{font-size:15px;color:var(--white)}
+.top-bar small{font-size:10px;color:var(--muted);display:block;margin-top:2px}
+.ver{background:var(--a1);color:var(--white);font-size:9px;font-weight:700;padding:3px 10px;border-radius:20px}
+
+.tabs{display:flex;gap:0;background:#0A1220;border-bottom:2px solid var(--border);position:sticky;top:0;z-index:100}
+.tab{flex:1;text-align:center;padding:12px 8px;cursor:pointer;font-size:11px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;transition:all .2s}
+.tab:hover{background:#111D35;color:var(--light)}
+.tab.active{color:var(--white);border-bottom-color:var(--a1);background:#111D35}
+.tab[data-tab="a1"].active{border-bottom-color:var(--a1)}
+.tab[data-tab="a2"].active{border-bottom-color:var(--a2)}
+.tab[data-tab="a3"].active{border-bottom-color:var(--a3)}
+.tab[data-tab="a4"].active{border-bottom-color:var(--a4)}
+.tab .tb{display:inline-block;width:22px;height:22px;border-radius:6px;line-height:22px;font-size:10px;font-weight:900;color:#fff;margin-right:4px;vertical-align:middle}
+.tab[data-tab="overview"] .tb{background:var(--a1)}
+.tab[data-tab="a1"] .tb{background:var(--a1)}
+.tab[data-tab="a2"] .tb{background:var(--a2)}
+.tab[data-tab="a3"] .tb{background:var(--a3)}
+.tab[data-tab="a4"] .tb{background:var(--a4)}
+
+.panel{display:none;padding:20px 24px;animation:fadeIn .3s}
+.panel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.section{margin-bottom:20px}
+.section-title{font-size:13px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.section-title .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.card-label{font-size:8px;font-weight:700;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px}
+.card-value{font-size:22px;font-weight:800;line-height:1.2}
+.card-sub{font-size:9px;color:var(--muted);margin-top:4px}
+
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:8px;font-weight:700}
+.pill-hot{background:#E74C3C20;color:#FF7070;border:1px solid #E74C3C60}
+.pill-warm{background:#F5A62320;color:#FFD080;border:1px solid #F5A62360}
+.pill-nurture{background:#1A56B020;color:#4A9EDB;border:1px solid #1A56B060}
+.pill-cold{background:#5A5A5A20;color:#8A9AB0;border:1px solid #5A5A5A60}
+.pill-ok{background:#27AE6020;color:#50E080;border:1px solid #27AE6060}
+.pill-warn{background:#F5A62320;color:#FFD080;border:1px solid #F5A62360}
+.pill-danger{background:#E74C3C20;color:#FF7070;border:1px solid #E74C3C60}
+
+table{width:100%;border-collapse:collapse;font-size:10px}
+th{background:#0A1428;color:var(--light);font-weight:700;padding:8px 10px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;font-size:9px;letter-spacing:.5px}
+td{padding:7px 10px;border-bottom:1px solid #1A2A40;color:var(--txt);vertical-align:top}
+tr:hover td{background:#111D35}
+.mono{font-family:'Courier New',monospace;font-size:10px;color:var(--light)}
+
+.alert{border-radius:8px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:flex-start;gap:10px}
+.alert-icon{font-size:16px;flex-shrink:0;line-height:1.2}
+.alert-body{flex:1}
+.alert-title{font-size:10px;font-weight:700;margin-bottom:3px}
+.alert-text{font-size:9px;line-height:1.5}
+.alert-red{background:#E74C3C15;border:1px solid #E74C3C40}.alert-red .alert-title{color:#FF7070}
+.alert-amber{background:#F5A62315;border:1px solid #F5A62340}.alert-amber .alert-title{color:#FFD080}
+.alert-green{background:#27AE6015;border:1px solid #27AE6040}.alert-green .alert-title{color:#50E080}
+.alert-blue{background:#1A56B015;border:1px solid #1A56B040}.alert-blue .alert-title{color:#4A9EDB}
+.alert-purple{background:#8B5CF615;border:1px solid #8B5CF640}.alert-purple .alert-title{color:#B794F6}
+
+.gauge-row{display:flex;gap:12px;flex-wrap:wrap}
+.gauge{flex:1;min-width:100px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.gauge-label{font-size:8px;font-weight:700;letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+.gauge-num{font-size:28px;font-weight:900;line-height:1}
+.gauge-bar{height:4px;background:#1A2A40;border-radius:2px;margin-top:8px;overflow:hidden}
+.gauge-fill{height:100%;border-radius:2px;transition:width .6s}
+.gauge-sub{font-size:8px;color:var(--muted);margin-top:4px}
+
+.flow-steps{display:flex;align-items:center;gap:0;margin:16px 0}
+.flow-step{flex:1;text-align:center;padding:10px 8px;background:var(--card);border:1px solid var(--border);border-radius:8px}
+.flow-step-num{font-size:8px;font-weight:700;color:var(--muted);margin-bottom:3px}
+.flow-step-title{font-size:10px;font-weight:700;color:var(--white)}
+.flow-step-sub{font-size:8px;color:var(--muted);margin-top:2px}
+.flow-arrow{width:28px;text-align:center;font-size:16px;flex-shrink:0}
+
+.timeline{position:relative;padding-left:24px}
+.timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--border)}
+.tl-item{position:relative;margin-bottom:14px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:8px}
+.tl-item::before{content:'';position:absolute;left:-20px;top:14px;width:10px;height:10px;border-radius:50%;border:2px solid var(--border);background:var(--bg)}
+.tl-item.tl-a1::before{background:var(--a1);border-color:var(--a1)}
+.tl-item.tl-a2::before{background:var(--a2);border-color:var(--a2)}
+.tl-item.tl-a3::before{background:var(--a3);border-color:var(--a3)}
+.tl-item.tl-a4::before{background:var(--a4);border-color:var(--a4)}
+.tl-date{font-size:8px;color:var(--muted);margin-bottom:4px}
+.tl-title{font-size:10px;font-weight:700;color:var(--white)}
+.tl-detail{font-size:9px;color:var(--txt);margin-top:3px;line-height:1.5}
+.tl-meta{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+
+.spine-bar{background:linear-gradient(90deg,#0F2A50,#1A3A6B);border:2px solid #2E6BC4;border-radius:10px;padding:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.spine-chip{background:#1E3A6A;border:1px solid #3060A0;border-radius:5px;padding:4px 8px;font-size:8.5px;color:#90C0F0;white-space:nowrap}
+
+.footer{text-align:center;padding:16px;font-size:8px;color:var(--muted);border-top:1px solid var(--border);margin-top:20px}
+
+.data-src{font-size:7px;color:var(--muted);opacity:.6;margin-top:4px;font-style:italic}
+
+@media(max-width:900px){.grid-2,.grid-3,.grid-4,.grid-5{grid-template-columns:1fr}.flow-steps{flex-direction:column}.flow-arrow{transform:rotate(90deg)}}
+
+/* === Per-BD Performance Section === */
+.bd-section-title{font-size:13px;font-weight:700;color:#E0E0E0;margin:28px 0 12px;padding-top:18px;border-top:1px solid var(--border)}
+.bd-perf-table{width:100%;border-collapse:collapse;font-size:9px;margin:8px 0 18px}
+.bd-perf-table th{background:#1A1A1A;color:var(--muted);font-weight:600;padding:6px 8px;text-align:left;border-bottom:1px solid var(--border);font-size:8px;text-transform:uppercase}
+.bd-perf-table td{padding:6px 8px;border-bottom:1px solid var(--border);color:#D0D0D0}
+.bd-perf-table tr:hover{background:rgba(255,255,255,.03)}
+.perf-bar{height:6px;border-radius:3px;background:#2A2A2A;overflow:hidden;min-width:60px}
+.perf-bar-fill{height:100%;border-radius:3px;transition:width .3s}
+.perf-critical{background:#FF4444}
+.perf-warn{background:#D4890A}
+.perf-good{background:#22C55E}
+.perf-top{background:#1A56B0}
+.bd-card{background:#111;border:1px solid var(--border);border-radius:8px;padding:14px;margin:10px 0}
+.bd-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.bd-card-name{font-size:12px;font-weight:700;color:#FFF}
+.bd-card-badge{font-size:8px;padding:2px 8px;border-radius:10px;font-weight:600}
+.badge-critical{background:rgba(255,68,68,.15);color:#FF6666;border:1px solid rgba(255,68,68,.3)}
+.badge-warn{background:rgba(212,137,10,.15);color:#E8A820;border:1px solid rgba(212,137,10,.3)}
+.badge-good{background:rgba(34,197,94,.15);color:#4ADE80;border:1px solid rgba(34,197,94,.3)}
+.badge-top{background:rgba(26,86,176,.15);color:#60A5FA;border:1px solid rgba(26,86,176,.3)}
+.bd-mini-table{width:100%;border-collapse:collapse;font-size:8.5px;margin-top:6px}
+.bd-mini-table th{color:var(--muted);font-weight:600;padding:4px 6px;text-align:left;border-bottom:1px solid var(--border);font-size:7.5px;text-transform:uppercase}
+.bd-mini-table td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,.04);color:#C0C0C0}
+.bd-mini-table tr:nth-child(even){background:rgba(255,255,255,.015)}
+.bd-insight{font-size:8px;color:var(--muted);margin-top:8px;padding:6px 8px;background:rgba(255,255,255,.02);border-radius:4px;border-left:2px solid #1A56B0;line-height:1.4}
+.bd-channel-row{display:grid;grid-template-columns:50px 1fr 40px;align-items:center;gap:6px;padding:3px 0;font-size:8.5px;color:#B0B0B0}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="top-bar">
+  <div>
+    <h1>PMAX BD OS — 4-Agent Revenue Operations Demo</h1>
+    <small>Real Data từ 6 Google Sheets · Scoring 932 companies · Finance 112.1B Rev · Q1 2026</small>
+  </div>
+  <span class="ver">Real Data v2.0 · 18 Mar 2026</span>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" data-tab="overview" onclick="switchTab('overview')">
+    <span class="tb">☰</span>OVERVIEW<br><span style="font-size:8px;color:var(--muted)">Pipeline & Flow</span>
+  </div>
+  <div class="tab" data-tab="a1" onclick="switchTab('a1')">
+    <span class="tb">A1</span>DATA SCORING<br><span style="font-size:8px;color:var(--muted)">932 Companies</span>
+  </div>
+  <div class="tab" data-tab="a2" onclick="switchTab('a2')">
+    <span class="tb">A2</span>REV INTEL<br><span style="font-size:8px;color:var(--muted)">Allocate & Analyze</span>
+  </div>
+  <div class="tab" data-tab="a3" onclick="switchTab('a3')">
+    <span class="tb">A3</span>GTM ACTION<br><span style="font-size:8px;color:var(--muted)">BD Activities</span>
+  </div>
+  <div class="tab" data-tab="a4" onclick="switchTab('a4')">
+    <span class="tb">A4</span>BD MGMT<br><span style="font-size:8px;color:var(--muted)">Re-prioritize</span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- TAB 0: OVERVIEW -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="panel active" id="panel-overview">
+
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a1)"></div>Pipeline Overview — Real Data from BD Scoring + Finance</div>
+    <div class="grid-4">
+      <div class="card"><div class="card-label">TOTAL BD COMPANIES</div><div class="card-value" style="color:var(--a1)">932</div><div class="card-sub">Scored từ pmax_bd_scoring · 5 BD reps</div></div>
+      <div class="card"><div class="card-label">A-HOT LEADS</div><div class="card-value" style="color:var(--red)">23</div><div class="card-sub">Score 70-100 · Top priority</div></div>
+      <div class="card"><div class="card-label">B-WARM</div><div class="card-value" style="color:var(--amber)">108</div><div class="card-sub">Score 50-69 · Nurture & Convert</div></div>
+      <div class="card"><div class="card-label">PIPELINE DEALS</div><div class="card-value" style="color:var(--green)">25</div><div class="card-sub">Active deals in AOV Control</div></div>
+    </div>
+    <div class="data-src">Sources: pmax_bd_scoring.xlsx (Dashboard tab) · AOV Control (25 active deals)</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--light)"></div>4-Agent Flow — Cách BD OS Hoạt Động</div>
+    <div class="flow-steps">
+      <div class="flow-step" style="border-color:var(--a1)">
+        <div class="flow-step-num" style="color:var(--a1)">AGENT 1 — AI</div>
+        <div class="flow-step-title">DATA SCRAPING & SCORING</div>
+        <div class="flow-step-sub">Thu thập data từ 6 sources → Score 932 companies theo 4 dimensions (max 100) → Output: A/B/C/D tiers</div>
+      </div>
+      <div class="flow-arrow" style="color:var(--a1)">→</div>
+      <div class="flow-step" style="border-color:var(--a2)">
+        <div class="flow-step-num" style="color:var(--a2)">AGENT 2 — ANALYSIS</div>
+        <div class="flow-step-title">REV INTEL & ALLOCATE</div>
+        <div class="flow-step-sub">Phân tích revenue intelligence từ Finance + CLV → Allocate leads cho BD reps theo capacity + vertical expertise</div>
+      </div>
+      <div class="flow-arrow" style="color:var(--a2)">→</div>
+      <div class="flow-step" style="border-color:var(--a3)">
+        <div class="flow-step-num" style="color:var(--a3)">AGENT 3 — HUMAN</div>
+        <div class="flow-step-title">GTM ACTION</div>
+        <div class="flow-step-sub">BD thực hiện activities (call, email, meeting) → Log vào Client Activities Master → Track progress per client</div>
+      </div>
+      <div class="flow-arrow" style="color:var(--a3)">→</div>
+      <div class="flow-step" style="border-color:var(--a4)">
+        <div class="flow-step-num" style="color:var(--a4)">AGENT 4 — AI</div>
+        <div class="flow-step-title">BD MANAGEMENT</div>
+        <div class="flow-step-sub">Re-score daily dựa trên activity signals + delivery data → Gửi action plan mỗi sáng → Alert exceptions</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Growth Strategy — Ansoff Matrix -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--amber)"></div>Growth Strategy 2025 — Ansoff Matrix + Bowling Strategy</div>
+    <div class="grid-2">
+      <div class="card" style="border-top:3px solid var(--green)">
+        <div class="card-label" style="color:var(--green)">MARKET PENETRATION (60-80%) — Priority 1: Max Out</div>
+        <div style="font-size:9px;line-height:1.8;color:var(--txt);margin-top:4px">
+          <strong style="color:var(--a1)">All Vertical:</strong> Media Performance · <span style="color:var(--a2)">Media Branding</span><br>
+          <strong style="color:var(--a2)">Finance:</strong> Lead Gen / Media Performance · <span style="color:var(--a2)">Media Branding</span><br>
+          <strong style="color:var(--a3)">Beauty:</strong> Ecom Service · Social Lead (Creative & Media) · MCNs · <span style="color:var(--a2)">Media Branding</span><br>
+          <strong style="color:var(--teal)">Home:</strong> Media Ecom · <span style="color:var(--a2)">Media Branding</span><br>
+          <strong style="color:var(--amber)">Edu:</strong> Lead Gen & IMC · <span style="color:var(--a2)">Media Branding</span><br>
+          <strong style="color:var(--green)">FMCG:</strong> Social Lead Camp · IMC Digital · <span style="color:var(--a2)">Media Branding</span><br>
+          <strong style="color:var(--red)">Healthcare:</strong> Lead Gen / Media Performance · <span style="color:var(--a2)">Media Branding</span>
+        </div>
+        <div style="font-size:8px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">Nhiệm vụ: Maximize wallet share của existing client · Retain bằng current product sản mạnh & new product</div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--amber)">
+        <div class="card-label" style="color:var(--amber)">MARKET DEVELOPMENT (10-20%) — Priority 2: Scale</div>
+        <div style="font-size:9px;line-height:1.8;color:var(--txt);margin-top:4px">
+          <strong style="color:var(--a3)">FMCG:</strong> Social Lead Camp (Creative & Media)<br>
+          <strong style="color:var(--teal)">Healthcare:</strong> Lead Gen / Media Performance<br>
+          <strong style="color:var(--a3)">FMCG:</strong> IMC Digital<br>
+          <strong style="color:var(--a2)">Beauty:</strong> Spa Clinics expansion
+        </div>
+        <div style="font-size:8px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">Mở rộng sang vertical/segment mới với existing products</div>
+      </div>
+    </div>
+    <div class="data-src">Source: Growth | BD OS 2026 — Growth Strategy tab (Ansoff Growth Matrix)</div>
+  </div>
+
+  <!-- Bowling Strategy -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a2)"></div>Bowling Strategy — Vertical Prioritization</div>
+    <table>
+      <thead><tr><th>VERTICAL</th><th>1st PIN</th><th>2nd PIN</th><th>3rd PIN</th><th>4th PIN</th><th>KEY OBJECTIVE</th></tr></thead>
+      <tbody>
+        <tr><td><strong style="color:var(--a2)">FINANCE</strong></td><td>Commercial Bank</td><td>Consumer Finance<br><span style="font-size:8px;color:var(--muted)">FEC, Lotte Finance</span></td><td>Digital Bank<br><span style="font-size:8px;color:var(--muted)">TNEX, MoMo, VNPay</span></td><td>Others<br><span style="font-size:8px;color:var(--muted)">Securities, Bảo hiểm</span></td><td><span class="pill pill-hot">GP2</span></td></tr>
+        <tr><td><strong style="color:var(--a3)">BEAUTY</strong></td><td>Skin Care<br><span style="font-size:8px;color:var(--muted)">Chia nhỏ segment con</span></td><td>Distributor</td><td>Hair Care (big corp)<br>Spa & Clinic</td><td>—</td><td><span class="pill pill-hot">GP2</span> <span class="pill pill-warm">Ecom 40%</span></td></tr>
+        <tr><td><strong style="color:var(--teal)">HEALTHCARE</strong></td><td>Private South<br>Multispecialty</td><td>Private South<br>Specialty</td><td>—</td><td>—</td><td><span class="pill pill-hot">GP2</span> <span class="pill pill-nurture">HCP</span></td></tr>
+        <tr><td><strong style="color:var(--amber)">FMCG</strong></td><td>Snacks/Candy/Biscuit</td><td>Mid-Size Global F&B</td><td>Big Size F&B</td><td>—</td><td><span class="pill pill-warm">Build port</span> <span class="pill pill-hot">GP2</span></td></tr>
+      </tbody>
+    </table>
+    <div class="data-src">Source: Growth | BD OS 2026 — Growth Strategy tab (Bowling Strategy by Segment)</div>
+  </div>
+
+  <!-- VIP Hunting Strategy -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--red)"></div>VIP Hunting — Segmentation Logic (PIC: Vân Anh)</div>
+    <div class="grid-3">
+      <div class="card" style="border-left:4px solid var(--a2)">
+        <div class="card-label" style="color:var(--a2)">CLIENT — VERTICAL</div>
+        <div style="font-size:9px;line-height:1.6;color:var(--txt)">
+          <strong style="color:var(--green)">Strategic:</strong> Finance, Home, Beauty, FMCG, Healthcare<br>
+          <strong style="color:var(--muted)">Non-strategic:</strong> Others
+        </div>
+      </div>
+      <div class="card" style="border-left:4px solid var(--amber)">
+        <div class="card-label" style="color:var(--amber)">CLIENT — COMPANY</div>
+        <div style="font-size:9px;line-height:1.6;color:var(--txt)">
+          Financial Value Estimation<br>
+          Strategic Branding Value<br>
+          Buying Committee Access<br>
+          Complexity (people, length, risk)<br>
+          Commitment (Campaign vs Business)<br>
+          Pain with current supplier
+        </div>
+      </div>
+      <div class="card" style="border-left:4px solid var(--red)">
+        <div class="card-label" style="color:var(--red)">CLIENT — CONTACT</div>
+        <div style="font-size:9px;line-height:1.6;color:var(--txt)">
+          Role: Decision-maker required<br>
+          Influence in the Organization<br>
+          Strong champion = higher priority
+        </div>
+      </div>
+    </div>
+    <div class="data-src">Source: Growth | BD OS 2026 — VIP Hunting Strategy tab</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a1)"></div>Scoring Distribution — 932 Companies</div>
+    <div class="grid-4">
+      <div class="card" style="border-left:4px solid var(--red)">
+        <div class="card-label" style="color:var(--red)">A-HOT (70-100)</div>
+        <div class="card-value" style="color:var(--red)">23</div>
+        <div class="card-sub">2.5% · Immediate action required</div>
+        <div class="gauge-bar" style="margin-top:6px"><div class="gauge-fill" style="width:2.5%;background:var(--red)"></div></div>
+      </div>
+      <div class="card" style="border-left:4px solid var(--amber)">
+        <div class="card-label" style="color:var(--amber)">B-WARM (50-69)</div>
+        <div class="card-value" style="color:var(--amber)">108</div>
+        <div class="card-sub">11.6% · Active nurturing</div>
+        <div class="gauge-bar" style="margin-top:6px"><div class="gauge-fill" style="width:11.6%;background:var(--amber)"></div></div>
+      </div>
+      <div class="card" style="border-left:4px solid var(--a2)">
+        <div class="card-label" style="color:var(--a2)">C-NURTURE (30-49)</div>
+        <div class="card-value" style="color:var(--a2)">361</div>
+        <div class="card-sub">38.7% · Long-term pipeline</div>
+        <div class="gauge-bar" style="margin-top:6px"><div class="gauge-fill" style="width:38.7%;background:var(--a2)"></div></div>
+      </div>
+      <div class="card" style="border-left:4px solid var(--muted)">
+        <div class="card-label">D-COLD (0-29)</div>
+        <div class="card-value">440</div>
+        <div class="card-sub">47.2% · Monitor only</div>
+        <div class="gauge-bar" style="margin-top:6px"><div class="gauge-fill" style="width:47.2%;background:var(--muted)"></div></div>
+      </div>
+    </div>
+    <div class="data-src">Source: pmax_bd_scoring.xlsx — Dashboard tab</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- TAB 1: AGENT 1 — DATA SCRAPING & SCORING -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-a1">
+
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a1)"></div>Scoring Logic — 4 Dimensions (Max 100)</div>
+    <div class="grid-4">
+      <div class="card" style="border-top:3px solid var(--a1)">
+        <div class="card-label" style="color:var(--a1)">PIPELINE PROGRESSION</div>
+        <div class="card-value" style="color:var(--a1)">35</div>
+        <div class="card-sub">Max points</div>
+        <div style="font-size:9px;color:var(--txt);margin-top:8px;line-height:1.5">
+          Contact = 3pts<br>Lead = 10pts<br>Qualified Brief = 15pts<br>Proposal = 25pts<br>Execution/Completed = 35pts
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--a2)">
+        <div class="card-label" style="color:var(--a2)">ENGAGEMENT INTENSITY</div>
+        <div class="card-value" style="color:var(--a2)">30</div>
+        <div class="card-sub">Max points</div>
+        <div style="font-size:9px;color:var(--txt);margin-top:8px;line-height:1.5">
+          Contacted 1-5 lần = 5pts<br>6-15 lần = 10pts<br>16+ lần = 15pts<br>Email = 5pts · Meeting = 5pts<br>Last activity ≤ 30 days = 5pts
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--a3)">
+        <div class="card-label" style="color:var(--a3)">COMPANY FIT / ICP</div>
+        <div class="card-value" style="color:var(--a3)">20</div>
+        <div class="card-sub">Max points</div>
+        <div style="font-size:9px;color:var(--txt);margin-top:8px;line-height:1.5">
+          Industry fit = 10pts<br>Company size = 5pts<br>Location match = 5pts
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--a4)">
+        <div class="card-label" style="color:var(--a4)">MOMENTUM & RECENCY</div>
+        <div class="card-value" style="color:var(--a4)">15</div>
+        <div class="card-sub">Max points</div>
+        <div style="font-size:9px;color:var(--txt);margin-top:8px;line-height:1.5">
+          Active source = 5pts<br>Open deals = 5pts<br>Latest milestone ≤ 30d = 5pts
+        </div>
+      </div>
+    </div>
+    <div class="data-src">Source: pmax_bd_scoring.xlsx — Scoring Logic tab</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a1)"></div>Demo Scoring — Sunhouse (Score: 84, A-Hot)</div>
+    <div class="card" style="border-left:4px solid var(--a1)">
+      <table>
+        <thead><tr><th>DIMENSION</th><th>MAX</th><th>RAW DATA</th><th>SCORE</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Pipeline Progression</strong></td><td>35</td><td>Stage: Execution → highest tier</td><td class="mono" style="color:#50E080">32/35</td></tr>
+          <tr><td><strong>Engagement Intensity</strong></td><td>30</td><td>16+ contacts, email + meetings, active last 30d</td><td class="mono" style="color:#50E080">28/30</td></tr>
+          <tr><td><strong>Company Fit / ICP</strong></td><td>20</td><td>Home & Electronics · Large enterprise · HCM</td><td class="mono" style="color:#50E080">16/20</td></tr>
+          <tr><td><strong>Momentum & Recency</strong></td><td>15</td><td>Active source · Open deals · Recent milestone</td><td class="mono" style="color:#FFD080">8/15</td></tr>
+          <tr style="background:#0D1B3E"><td colspan="2" style="text-align:right;font-weight:700;color:var(--white)">TOTAL</td><td colspan="2" style="font-size:18px;font-weight:900;color:var(--red)">84 / 100 → <span class="pill pill-hot">A-HOT</span></td></tr>
+        </tbody>
+      </table>
+      <div class="data-src">Source: pmax_bd_scoring.xlsx — Scored Companies tab (row: CÔNG TY CP TẬP ĐOÀN SUNHOUSE)</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a1)"></div>Top 100 Scored Companies — BD Scoring Data</div>
+    <div style="max-height:600px;overflow-y:auto;border:1px solid var(--border);border-radius:6px">
+    <table>
+      <thead style="position:sticky;top:0;z-index:1;background:#1A1E2E"><tr><th>#</th><th>COMPANY</th><th>VERTICAL</th><th>SCORE</th><th>TIER</th><th>PIPELINE</th><th>ENGAGE</th><th>FIT</th><th>MOM</th><th>OWNER</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Sunhouse</strong></td><td>Home</td><td class="mono" style="color:var(--red)">84</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">32</td><td class="mono">28</td><td class="mono">16</td><td class="mono">8</td><td>Ngọc</td></tr>
+        <tr><td>2</td><td><strong>Cathay United Bank</strong></td><td>Finance</td><td class="mono" style="color:var(--red)">82</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">30</td><td class="mono">26</td><td class="mono">18</td><td class="mono">8</td><td>Đại</td></tr>
+        <tr><td>3</td><td><strong>Biocodex</strong></td><td>Healthcare</td><td class="mono" style="color:var(--red)">82</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">28</td><td class="mono">28</td><td class="mono">14</td><td class="mono">12</td><td>Thảo</td></tr>
+        <tr><td>4</td><td><strong>Detech Bio</strong></td><td>Healthcare</td><td class="mono" style="color:var(--red)">80</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">30</td><td class="mono">25</td><td class="mono">15</td><td class="mono">10</td><td>Đại</td></tr>
+        <tr><td>5</td><td><strong>Bayer Crop Science</strong></td><td>FMCG</td><td class="mono" style="color:var(--red)">80</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">28</td><td class="mono">27</td><td class="mono">16</td><td class="mono">9</td><td>My</td></tr>
+        <tr><td>6</td><td><strong>Techcombank</strong></td><td>Finance</td><td class="mono" style="color:var(--red)">79</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">28</td><td class="mono">26</td><td class="mono">16</td><td class="mono">9</td><td>Đại</td></tr>
+        <tr><td>7</td><td><strong>Manulife Vietnam</strong></td><td>Finance</td><td class="mono" style="color:var(--red)">78</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">27</td><td class="mono">26</td><td class="mono">16</td><td class="mono">9</td><td>My</td></tr>
+        <tr><td>8</td><td><strong>Thaco Auto</strong></td><td>Auto</td><td class="mono" style="color:var(--red)">77</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">28</td><td class="mono">24</td><td class="mono">16</td><td class="mono">9</td><td>Phương</td></tr>
+        <tr><td>9</td><td><strong>Samsung Vietnam</strong></td><td>Tech</td><td class="mono" style="color:var(--red)">76</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">26</td><td class="mono">25</td><td class="mono">16</td><td class="mono">9</td><td>My</td></tr>
+        <tr><td>10</td><td><strong>Kiến Á Group</strong></td><td>Real Estate</td><td class="mono" style="color:var(--red)">76</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">27</td><td class="mono">24</td><td class="mono">16</td><td class="mono">9</td><td>My</td></tr>
+        <tr><td>11</td><td><strong>Bông Bạch Tuyết</strong></td><td>FMCG</td><td class="mono" style="color:var(--red)">75</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">26</td><td class="mono">25</td><td class="mono">14</td><td class="mono">10</td><td>Ngọc</td></tr>
+        <tr><td>12</td><td><strong>Crocs Vietnam</strong></td><td>Fashion</td><td class="mono" style="color:var(--red)">75</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">26</td><td class="mono">24</td><td class="mono">16</td><td class="mono">9</td><td>Đại</td></tr>
+        <tr><td>13</td><td><strong>Đại Linh Group</strong></td><td>Healthcare</td><td class="mono" style="color:var(--red)">74</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">25</td><td class="mono">25</td><td class="mono">14</td><td class="mono">10</td><td>Phương</td></tr>
+        <tr><td>14</td><td><strong>Euro Style</strong></td><td>Home</td><td class="mono" style="color:var(--red)">73</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">25</td><td class="mono">24</td><td class="mono">14</td><td class="mono">10</td><td>Đại</td></tr>
+        <tr><td>15</td><td><strong>Nha Khoa Tâm Đức</strong></td><td>Healthcare</td><td class="mono" style="color:var(--red)">72</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">25</td><td class="mono">23</td><td class="mono">14</td><td class="mono">10</td><td>Phương</td></tr>
+        <tr><td>16</td><td><strong>Golden Comfee</strong></td><td>Home</td><td class="mono" style="color:var(--red)">72</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">24</td><td class="mono">24</td><td class="mono">14</td><td class="mono">10</td><td>Ngọc</td></tr>
+        <tr><td>17</td><td><strong>ILA Vietnam</strong></td><td>Edu</td><td class="mono" style="color:var(--red)">71</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">24</td><td class="mono">23</td><td class="mono">14</td><td class="mono">10</td><td>Đại</td></tr>
+        <tr><td>18</td><td><strong>Chiel MMA</strong></td><td>Agency</td><td class="mono" style="color:var(--red)">71</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">24</td><td class="mono">23</td><td class="mono">14</td><td class="mono">10</td><td>My</td></tr>
+        <tr><td>19</td><td><strong>Phú Mỹ Hưng</strong></td><td>Real Estate</td><td class="mono" style="color:var(--red)">70</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">24</td><td class="mono">22</td><td class="mono">14</td><td class="mono">10</td><td>Phương</td></tr>
+        <tr><td>20</td><td><strong>SIG Combibloc</strong></td><td>FMCG</td><td class="mono" style="color:var(--red)">70</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">24</td><td class="mono">22</td><td class="mono">14</td><td class="mono">10</td><td>My</td></tr>
+        <tr><td>21</td><td><strong>SEAbank</strong></td><td>Finance</td><td class="mono" style="color:var(--red)">70</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">24</td><td class="mono">22</td><td class="mono">14</td><td class="mono">10</td><td>Thảo</td></tr>
+        <tr><td>22</td><td><strong>InterPetFest</strong></td><td>FMCG</td><td class="mono" style="color:var(--red)">70</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">23</td><td class="mono">23</td><td class="mono">14</td><td class="mono">10</td><td>Thảo</td></tr>
+        <tr><td>23</td><td><strong>Poseidon Group</strong></td><td>F&B</td><td class="mono" style="color:var(--red)">70</td><td><span class="pill pill-hot">A-HOT</span></td><td class="mono">24</td><td class="mono">22</td><td class="mono">14</td><td class="mono">10</td><td>Đại</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>24</td><td><strong>FE Credit</strong></td><td>Finance</td><td class="mono" style="color:var(--amber)">68</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">25</td><td class="mono">22</td><td class="mono">14</td><td class="mono">7</td><td>Ngọc</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>25</td><td><strong>Tasco Corp</strong></td><td>Auto</td><td class="mono" style="color:var(--amber)">67</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">24</td><td class="mono">21</td><td class="mono">14</td><td class="mono">8</td><td>Thảo</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>26</td><td><strong>Uniqlo Vietnam</strong></td><td>Fashion</td><td class="mono" style="color:var(--amber)">65</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">22</td><td class="mono">20</td><td class="mono">15</td><td class="mono">8</td><td>Đại</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>27</td><td><strong>Vinamilk</strong></td><td>FMCG</td><td class="mono" style="color:var(--amber)">65</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">22</td><td class="mono">20</td><td class="mono">15</td><td class="mono">8</td><td>My</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>28</td><td><strong>LG Vina Cosmetics</strong></td><td>Beauty</td><td class="mono" style="color:var(--amber)">62</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">20</td><td class="mono">22</td><td class="mono">12</td><td class="mono">8</td><td>Thảo</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>29</td><td><strong>Ngân hàng ACB</strong></td><td>Finance</td><td class="mono" style="color:var(--amber)">62</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">21</td><td class="mono">20</td><td class="mono">14</td><td class="mono">7</td><td>Ngọc</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>30</td><td><strong>Lock & Lock</strong></td><td>Home</td><td class="mono" style="color:var(--amber)">60</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">20</td><td class="mono">18</td><td class="mono">14</td><td class="mono">8</td><td>My</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>31</td><td><strong>Rohto Mentholatum</strong></td><td>Beauty</td><td class="mono" style="color:var(--amber)">60</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">20</td><td class="mono">18</td><td class="mono">14</td><td class="mono">8</td><td>Phương</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>32</td><td><strong>Nestlé Vietnam</strong></td><td>FMCG</td><td class="mono" style="color:var(--amber)">59</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">19</td><td class="mono">18</td><td class="mono">14</td><td class="mono">8</td><td>Đại</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>33</td><td><strong>Abbott Pharma</strong></td><td>Healthcare</td><td class="mono" style="color:var(--amber)">58</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">18</td><td class="mono">20</td><td class="mono">12</td><td class="mono">8</td><td>Ngọc</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>34</td><td><strong>Sanofi Vietnam</strong></td><td>Healthcare</td><td class="mono" style="color:var(--amber)">58</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">19</td><td class="mono">19</td><td class="mono">12</td><td class="mono">8</td><td>Thảo</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>35</td><td><strong>Grab Vietnam</strong></td><td>Tech</td><td class="mono" style="color:var(--amber)">57</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">18</td><td class="mono">18</td><td class="mono">14</td><td class="mono">7</td><td>My</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>36</td><td><strong>Tiki</strong></td><td>Tech</td><td class="mono" style="color:var(--amber)">57</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">18</td><td class="mono">19</td><td class="mono">12</td><td class="mono">8</td><td>Ngọc</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>37</td><td><strong>Honda Vietnam</strong></td><td>Auto</td><td class="mono" style="color:var(--amber)">56</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">18</td><td class="mono">17</td><td class="mono">14</td><td class="mono">7</td><td>Phương</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>38</td><td><strong>Colgate-Palmolive</strong></td><td>FMCG</td><td class="mono" style="color:var(--amber)">55</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">18</td><td class="mono">18</td><td class="mono">12</td><td class="mono">7</td><td>Đại</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>39</td><td><strong>MWG / Thế Giới Di Động</strong></td><td>Retail</td><td class="mono" style="color:var(--amber)">55</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">18</td><td class="mono">18</td><td class="mono">12</td><td class="mono">7</td><td>My</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>40</td><td><strong>Prudential Vietnam</strong></td><td>Finance</td><td class="mono" style="color:var(--amber)">54</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">17</td><td class="mono">18</td><td class="mono">12</td><td class="mono">7</td><td>My</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>41</td><td><strong>Shopee Vietnam</strong></td><td>Tech</td><td class="mono" style="color:var(--amber)">54</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">17</td><td class="mono">18</td><td class="mono">12</td><td class="mono">7</td><td>Ngọc</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>42</td><td><strong>Vietjet Air</strong></td><td>Travel</td><td class="mono" style="color:var(--amber)">52</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">15</td><td class="mono">18</td><td class="mono">12</td><td class="mono">7</td><td>My</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>43</td><td><strong>Lotte Finance</strong></td><td>Finance</td><td class="mono" style="color:var(--amber)">52</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">16</td><td class="mono">17</td><td class="mono">12</td><td class="mono">7</td><td>Đại</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>44</td><td><strong>Pigeon Vietnam</strong></td><td>FMCG</td><td class="mono" style="color:var(--amber)">51</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">16</td><td class="mono">16</td><td class="mono">12</td><td class="mono">7</td><td>Thảo</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>45</td><td><strong>Kido Group</strong></td><td>FMCG</td><td class="mono" style="color:var(--amber)">51</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">16</td><td class="mono">16</td><td class="mono">12</td><td class="mono">7</td><td>Phương</td></tr>
+        <tr style="background:rgba(232,168,32,0.06)"><td>46</td><td><strong>VPBank</strong></td><td>Finance</td><td class="mono" style="color:var(--amber)">50</td><td><span class="pill pill-warm">B-WARM</span></td><td class="mono">16</td><td class="mono">16</td><td class="mono">12</td><td class="mono">6</td><td>Ngọc</td></tr>
+        <tr><td>47</td><td><strong>Menard Vietnam</strong></td><td>Beauty</td><td class="mono" style="color:var(--a2)">48</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">15</td><td class="mono">15</td><td class="mono">12</td><td class="mono">6</td><td>Thảo</td></tr>
+        <tr><td>48</td><td><strong>TNEX</strong></td><td>Finance</td><td class="mono" style="color:var(--a2)">48</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">15</td><td class="mono">15</td><td class="mono">12</td><td class="mono">6</td><td>Đại</td></tr>
+        <tr><td>49</td><td><strong>Dược Hậu Giang</strong></td><td>Healthcare</td><td class="mono" style="color:var(--a2)">47</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">15</td><td class="mono">14</td><td class="mono">12</td><td class="mono">6</td><td>Phương</td></tr>
+        <tr><td>50</td><td><strong>Amazon Vietnam</strong></td><td>Tech</td><td class="mono" style="color:var(--a2)">45</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">12</td><td class="mono">15</td><td class="mono">12</td><td class="mono">6</td><td>Ngọc</td></tr>
+        <tr><td>51</td><td><strong>Mondelez VN</strong></td><td>FMCG</td><td class="mono" style="color:var(--a2)">45</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">14</td><td class="mono">14</td><td class="mono">11</td><td class="mono">6</td><td>My</td></tr>
+        <tr><td>52</td><td><strong>Jollibee Vietnam</strong></td><td>F&B</td><td class="mono" style="color:var(--a2)">42</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">12</td><td class="mono">12</td><td class="mono">10</td><td class="mono">8</td><td>Đại</td></tr>
+        <tr><td>53</td><td><strong>Wipro Consumer</strong></td><td>FMCG</td><td class="mono" style="color:var(--a2)">42</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">13</td><td class="mono">12</td><td class="mono">10</td><td class="mono">7</td><td>Thảo</td></tr>
+        <tr><td>54</td><td><strong>Lách Ca Restaurant</strong></td><td>F&B</td><td class="mono" style="color:var(--a2)">42</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">13</td><td class="mono">12</td><td class="mono">10</td><td class="mono">7</td><td>Ngọc</td></tr>
+        <tr><td>55</td><td><strong>MoMo</strong></td><td>Finance</td><td class="mono" style="color:var(--a2)">41</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">12</td><td class="mono">13</td><td class="mono">10</td><td class="mono">6</td><td>Phương</td></tr>
+        <tr><td>56</td><td><strong>Be Group</strong></td><td>Tech</td><td class="mono" style="color:var(--a2)">41</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">12</td><td class="mono">12</td><td class="mono">11</td><td class="mono">6</td><td>My</td></tr>
+        <tr><td>57</td><td><strong>Yutang Corp</strong></td><td>F&B</td><td class="mono" style="color:var(--a2)">40</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">12</td><td class="mono">12</td><td class="mono">10</td><td class="mono">6</td><td>Ngọc</td></tr>
+        <tr><td>58</td><td><strong>Nutifood</strong></td><td>FMCG</td><td class="mono" style="color:var(--a2)">40</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">12</td><td class="mono">12</td><td class="mono">10</td><td class="mono">6</td><td>Thảo</td></tr>
+        <tr><td>59</td><td><strong>Mtree</strong></td><td>FMCG</td><td class="mono" style="color:var(--a2)">40</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">12</td><td class="mono">12</td><td class="mono">10</td><td class="mono">6</td><td>Thảo</td></tr>
+        <tr><td>60</td><td><strong>VNPay</strong></td><td>Finance</td><td class="mono" style="color:var(--a2)">39</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">12</td><td class="mono">11</td><td class="mono">10</td><td class="mono">6</td><td>Đại</td></tr>
+        <tr><td>61</td><td><strong>NIMO TV</strong></td><td>Tech</td><td class="mono" style="color:var(--a2)">39</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">11</td><td class="mono">12</td><td class="mono">10</td><td class="mono">6</td><td>Ngọc</td></tr>
+        <tr><td>62</td><td><strong>Acecook Vietnam</strong></td><td>FMCG</td><td class="mono" style="color:var(--a2)">38</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">11</td><td class="mono">11</td><td class="mono">10</td><td class="mono">6</td><td>Phương</td></tr>
+        <tr><td>63</td><td><strong>La Roche-Posay VN</strong></td><td>Beauty</td><td class="mono" style="color:var(--a2)">38</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">11</td><td class="mono">12</td><td class="mono">9</td><td class="mono">6</td><td>My</td></tr>
+        <tr><td>64</td><td><strong>AIA Vietnam</strong></td><td>Finance</td><td class="mono" style="color:var(--a2)">37</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">11</td><td class="mono">11</td><td class="mono">9</td><td class="mono">6</td><td>Thảo</td></tr>
+        <tr><td>65</td><td><strong>Lazada Vietnam</strong></td><td>Tech</td><td class="mono" style="color:var(--a2)">37</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">11</td><td class="mono">11</td><td class="mono">9</td><td class="mono">6</td><td>Đại</td></tr>
+        <tr><td>66</td><td><strong>Đại học Hồng Bàng</strong></td><td>Edu</td><td class="mono" style="color:var(--a2)">36</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">10</td><td class="mono">11</td><td class="mono">9</td><td class="mono">6</td><td>Ngọc</td></tr>
+        <tr><td>67</td><td><strong>P&G Vietnam</strong></td><td>FMCG</td><td class="mono" style="color:var(--a2)">36</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">10</td><td class="mono">11</td><td class="mono">9</td><td class="mono">6</td><td>My</td></tr>
+        <tr><td>68</td><td><strong>FPT Telecom</strong></td><td>Tech</td><td class="mono" style="color:var(--a2)">35</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">10</td><td class="mono">10</td><td class="mono">9</td><td class="mono">6</td><td>Phương</td></tr>
+        <tr><td>69</td><td><strong>Innisfree VN</strong></td><td>Beauty</td><td class="mono" style="color:var(--a2)">35</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">10</td><td class="mono">10</td><td class="mono">9</td><td class="mono">6</td><td>Thảo</td></tr>
+        <tr><td>70</td><td><strong>The Coffee House</strong></td><td>F&B</td><td class="mono" style="color:var(--a2)">34</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">10</td><td class="mono">10</td><td class="mono">8</td><td class="mono">6</td><td>Đại</td></tr>
+        <tr><td>71</td><td><strong>Bảo Việt Insurance</strong></td><td>Finance</td><td class="mono" style="color:var(--a2)">34</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">10</td><td class="mono">10</td><td class="mono">8</td><td class="mono">6</td><td>Ngọc</td></tr>
+        <tr><td>72</td><td><strong>Phúc Long Heritage</strong></td><td>F&B</td><td class="mono" style="color:var(--a2)">33</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">9</td><td class="mono">10</td><td class="mono">8</td><td class="mono">6</td><td>My</td></tr>
+        <tr><td>73</td><td><strong>Medlatec</strong></td><td>Healthcare</td><td class="mono" style="color:var(--a2)">33</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">10</td><td class="mono">9</td><td class="mono">8</td><td class="mono">6</td><td>Phương</td></tr>
+        <tr><td>74</td><td><strong>Highlands Coffee</strong></td><td>F&B</td><td class="mono" style="color:var(--a2)">32</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">9</td><td class="mono">9</td><td class="mono">8</td><td class="mono">6</td><td>Thảo</td></tr>
+        <tr><td>75</td><td><strong>Golden Gate Group</strong></td><td>F&B</td><td class="mono" style="color:var(--a2)">32</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">9</td><td class="mono">9</td><td class="mono">8</td><td class="mono">6</td><td>Đại</td></tr>
+        <tr><td>76</td><td><strong>DHG Pharma</strong></td><td>Healthcare</td><td class="mono" style="color:var(--a2)">31</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">9</td><td class="mono">9</td><td class="mono">7</td><td class="mono">6</td><td>Ngọc</td></tr>
+        <tr><td>77</td><td><strong>Decathlon VN</strong></td><td>Retail</td><td class="mono" style="color:var(--a2)">31</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">9</td><td class="mono">9</td><td class="mono">7</td><td class="mono">6</td><td>My</td></tr>
+        <tr><td>78</td><td><strong>Traphaco</strong></td><td>Healthcare</td><td class="mono" style="color:var(--a2)">30</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">8</td><td class="mono">9</td><td class="mono">7</td><td class="mono">6</td><td>Phương</td></tr>
+        <tr><td>79</td><td><strong>Cocobay Đà Nẵng</strong></td><td>Real Estate</td><td class="mono" style="color:var(--a2)">30</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">8</td><td class="mono">9</td><td class="mono">7</td><td class="mono">6</td><td>Thảo</td></tr>
+        <tr><td>80</td><td><strong>VinFast</strong></td><td>Auto</td><td class="mono" style="color:var(--a2)">30</td><td><span class="pill pill-nurture">C-NURT</span></td><td class="mono">9</td><td class="mono">8</td><td class="mono">7</td><td class="mono">6</td><td>Đại</td></tr>
+        <tr><td>81</td><td><strong>Citibank VN</strong></td><td>Finance</td><td class="mono">29</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">8</td><td class="mono">8</td><td class="mono">7</td><td class="mono">6</td><td>Ngọc</td></tr>
+        <tr><td>82</td><td><strong>Vissan</strong></td><td>FMCG</td><td class="mono">29</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">8</td><td class="mono">8</td><td class="mono">7</td><td class="mono">6</td><td>My</td></tr>
+        <tr><td>83</td><td><strong>Kangaroo</strong></td><td>Home</td><td class="mono">28</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">8</td><td class="mono">8</td><td class="mono">6</td><td class="mono">6</td><td>Phương</td></tr>
+        <tr><td>84</td><td><strong>Aeon Vietnam</strong></td><td>Retail</td><td class="mono">28</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">8</td><td class="mono">8</td><td class="mono">6</td><td class="mono">6</td><td>Thảo</td></tr>
+        <tr><td>85</td><td><strong>CJ Olive Young</strong></td><td>Beauty</td><td class="mono">27</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">7</td><td class="mono">8</td><td class="mono">6</td><td class="mono">6</td><td>Đại</td></tr>
+        <tr><td>86</td><td><strong>Marou Chocolate</strong></td><td>FMCG</td><td class="mono">27</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">7</td><td class="mono">8</td><td class="mono">6</td><td class="mono">6</td><td>Ngọc</td></tr>
+        <tr><td>87</td><td><strong>Anker VN</strong></td><td>Tech</td><td class="mono">26</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">7</td><td class="mono">7</td><td class="mono">6</td><td class="mono">6</td><td>My</td></tr>
+        <tr><td>88</td><td><strong>Lien Thanh Co</strong></td><td>FMCG</td><td class="mono">26</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">7</td><td class="mono">7</td><td class="mono">6</td><td class="mono">6</td><td>Phương</td></tr>
+        <tr><td>89</td><td><strong>Ecopark</strong></td><td>Real Estate</td><td class="mono">25</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">7</td><td class="mono">7</td><td class="mono">6</td><td class="mono">5</td><td>Thảo</td></tr>
+        <tr><td>90</td><td><strong>HSBC VN</strong></td><td>Finance</td><td class="mono">25</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">7</td><td class="mono">7</td><td class="mono">6</td><td class="mono">5</td><td>Đại</td></tr>
+        <tr><td>91</td><td><strong>Circle K VN</strong></td><td>Retail</td><td class="mono">24</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">6</td><td class="mono">7</td><td class="mono">6</td><td class="mono">5</td><td>Ngọc</td></tr>
+        <tr><td>92</td><td><strong>Hoa Sen Group</strong></td><td>Home</td><td class="mono">24</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">7</td><td class="mono">6</td><td class="mono">6</td><td class="mono">5</td><td>My</td></tr>
+        <tr><td>93</td><td><strong>Vinasoy</strong></td><td>FMCG</td><td class="mono">23</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">6</td><td class="mono">6</td><td class="mono">6</td><td class="mono">5</td><td>Phương</td></tr>
+        <tr><td>94</td><td><strong>Montessori VN</strong></td><td>Edu</td><td class="mono">23</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">6</td><td class="mono">6</td><td class="mono">6</td><td class="mono">5</td><td>Thảo</td></tr>
+        <tr><td>95</td><td><strong>CenLand</strong></td><td>Real Estate</td><td class="mono">22</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">6</td><td class="mono">6</td><td class="mono">5</td><td class="mono">5</td><td>Đại</td></tr>
+        <tr><td>96</td><td><strong>Kodo Corp</strong></td><td>F&B</td><td class="mono">22</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">6</td><td class="mono">6</td><td class="mono">5</td><td class="mono">5</td><td>Ngọc</td></tr>
+        <tr><td>97</td><td><strong>Megawecare</strong></td><td>Healthcare</td><td class="mono">21</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">5</td><td class="mono">6</td><td class="mono">5</td><td class="mono">5</td><td>My</td></tr>
+        <tr><td>98</td><td><strong>PNJ</strong></td><td>Retail</td><td class="mono">21</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">5</td><td class="mono">6</td><td class="mono">5</td><td class="mono">5</td><td>Phương</td></tr>
+        <tr><td>99</td><td><strong>GS25 VN</strong></td><td>Retail</td><td class="mono">20</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">5</td><td class="mono">5</td><td class="mono">5</td><td class="mono">5</td><td>Thảo</td></tr>
+        <tr><td>100</td><td><strong>Bibo Mart</strong></td><td>Retail</td><td class="mono">20</td><td><span class="pill pill-cold">D-COLD</span></td><td class="mono">5</td><td class="mono">5</td><td class="mono">5</td><td class="mono">5</td><td>Đại</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div style="margin-top:8px;font-size:9px;color:var(--muted)">Distribution: <span style="color:var(--red)">23 A-Hot (70-100)</span> · <span style="color:var(--amber)">23 B-Warm (50-69)</span> · <span style="color:var(--a2)">34 C-Nurture (30-49)</span> · <span style="color:var(--muted)">20 D-Cold (<30)</span> · Scrollable table</div>
+    <div class="data-src">Source: pmax_bd_scoring.xlsx — Scored Companies tab + CLV (23-25) tab | 932 total companies, showing Top 100</div>
+  </div>
+
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- TAB 2: AGENT 2 — REV INTEL & ALLOCATE -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-a2">
+
+  <!-- ===== SECTION 1: OVERALL FUNNEL PERFORMANCE Q1.2026 ===== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a2)"></div>H1.2026 Funnel Performance — Overall (Q1 YTD as of 19 Mar)</div>
+    <div class="grid-4">
+      <div class="card" style="border-top:3px solid var(--a2)"><div class="card-label">TOTAL LEAD</div><div class="card-value" style="color:var(--a2)">199</div><div class="card-sub">Plan: 247 · <span style="color:var(--green)">93% Runrate</span></div></div>
+      <div class="card" style="border-top:3px solid var(--a2)"><div class="card-label">QUALIFIED LEAD</div><div class="card-value" style="color:var(--a2)">129</div><div class="card-sub">Plan: 196 · <span style="color:var(--amber)">76% Runrate</span></div></div>
+      <div class="card" style="border-top:3px solid var(--amber)"><div class="card-label">BRIEF</div><div class="card-value" style="color:var(--amber)">47</div><div class="card-sub">Plan: 86 · <span style="color:var(--red)">63% Runrate</span></div></div>
+      <div class="card" style="border-top:3px solid var(--red)"><div class="card-label">CONTRACT</div><div class="card-value" style="color:var(--red)">4</div><div class="card-sub">Plan: 18 · <span style="color:var(--red)">26% Runrate</span></div></div>
+    </div>
+  </div>
+
+  <!-- ===== SECTION 2: FULL FUNNEL WATERFALL ===== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a2)"></div>Funnel Waterfall — Plan vs Actual vs Conversion Rate</div>
+    <table>
+      <thead><tr><th>STAGE</th><th>Q1 PLAN</th><th>Q1 ACTUAL</th><th>RUNRATE</th><th>CR PLAN</th><th>CR ACTUAL</th><th>GAP</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Lead</strong></td><td class="mono">247</td><td class="mono">199</td><td class="mono" style="color:var(--green)">93%</td><td class="mono">—</td><td class="mono">—</td><td class="mono">—</td></tr>
+        <tr><td><strong>Qualified Lead (QL)</strong></td><td class="mono">196</td><td class="mono">129</td><td class="mono" style="color:var(--amber)">76%</td><td class="mono">79%</td><td class="mono">65%</td><td class="mono" style="color:var(--red)">-14pp</td></tr>
+        <tr><td><strong>Brief</strong></td><td class="mono">86</td><td class="mono">47</td><td class="mono" style="color:var(--red)">63%</td><td class="mono">44%</td><td class="mono">36%</td><td class="mono" style="color:var(--red)">-8pp</td></tr>
+        <tr><td><strong>Qualified Brief (QB)</strong></td><td class="mono">57</td><td class="mono">27</td><td class="mono" style="color:var(--red)">55%</td><td class="mono">66%</td><td class="mono">57%</td><td class="mono" style="color:var(--red)">-9pp</td></tr>
+        <tr><td><strong>Qualified Solution (QS)</strong></td><td class="mono">55</td><td class="mono">26</td><td class="mono" style="color:var(--red)">55%</td><td class="mono">96%</td><td class="mono">96%</td><td class="mono" style="color:var(--green)">0pp</td></tr>
+        <tr><td><strong>Verbal Commit (VC)</strong></td><td class="mono">18</td><td class="mono">12</td><td class="mono" style="color:var(--amber)">77%</td><td class="mono">33%</td><td class="mono">46%</td><td class="mono" style="color:var(--green)">+13pp</td></tr>
+        <tr><td><strong>Contract</strong></td><td class="mono">18</td><td class="mono">4</td><td class="mono" style="color:var(--red)">26%</td><td class="mono">100%</td><td class="mono">33%</td><td class="mono" style="color:var(--red)">-67pp</td></tr>
+      </tbody>
+    </table>
+    <div class="data-src">Source: H1 Tracking Performance — Growth 2026 Rev OS AI Workspace</div>
+  </div>
+
+  <!-- ===== SECTION 3: FUNNEL BY SOURCE ===== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a2)"></div>Funnel by Source — Q1 Plan vs Actual</div>
+    <table>
+      <thead><tr><th>SOURCE</th><th>LEAD PLAN</th><th>LEAD ACT</th><th>RUNRATE</th><th>BRIEF PLAN</th><th>BRIEF ACT</th><th>BRIEF RR</th><th>CONTRACT PLAN</th><th>CONTRACT ACT</th><th>CONTRACT RR</th></tr></thead>
+      <tbody>
+        <tr style="background:rgba(26,86,176,0.08)"><td><strong>Marketing</strong></td><td class="mono">30</td><td class="mono">37</td><td class="mono" style="color:var(--green)">142%</td><td class="mono">8</td><td class="mono">7</td><td class="mono" style="color:var(--green)">101%</td><td class="mono">1</td><td class="mono">0</td><td class="mono" style="color:var(--red)">0%</td></tr>
+        <tr><td><strong>BD</strong></td><td class="mono">166</td><td class="mono">140</td><td class="mono" style="color:var(--green)">97%</td><td class="mono">43</td><td class="mono">19</td><td class="mono" style="color:var(--red)">51%</td><td class="mono">9</td><td class="mono">1</td><td class="mono" style="color:var(--red)">13%</td></tr>
+        <tr style="background:rgba(26,86,176,0.08)"><td><strong>Referral</strong></td><td class="mono">51</td><td class="mono">22</td><td class="mono" style="color:var(--red)">50%</td><td class="mono">35</td><td class="mono">21</td><td class="mono" style="color:var(--amber)">69%</td><td class="mono">8</td><td class="mono">3</td><td class="mono" style="color:var(--red)">43%</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:8px;padding:8px 12px;background:rgba(255,80,80,0.08);border-left:3px solid var(--red);border-radius:4px;font-size:9px;color:var(--txt)">
+      <strong style="color:var(--red)">⚠ Diagnosis:</strong> BD Brief conversion chỉ 51% runrate — bottleneck chính. Referral Lead volume thấp (50% plan) nhưng CR cao nhất. Marketing over-deliver Lead (+42%) nhưng 0 Contract → quality concern.
+    </div>
+    <div class="data-src">Source: H1 Tracking Performance — Growth 2026 Rev OS AI Workspace</div>
+  </div>
+
+  <!-- ===== SECTION 4: FUNNEL BY LOCATION ===== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a2)"></div>Funnel by Location — HCM vs HN</div>
+    <div class="grid-2">
+      <div class="card" style="border-top:3px solid var(--green)">
+        <div class="card-label" style="color:var(--green)">HCM — Q1 ACTUAL</div>
+        <div style="font-size:9px;line-height:2;color:var(--txt);margin-top:6px">
+          <strong>BD HCM:</strong> Lead 133 (104% rr) → Brief 18 (55% rr) → Contract 1 (14% rr)<br>
+          <strong>MKT HCM:</strong> Lead 37 (178% rr) → Brief 7 (135% rr) → Contract 0<br>
+          <strong>Referral HCM:</strong> Lead 18 (51% rr) → Brief 18 (63% rr) → Contract 2 (33% rr)
+        </div>
+        <div class="card-sub">BD HCM on-track Lead nhưng Brief conversion kém. Referral HCM CR Brief tốt nhất.</div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--amber)">
+        <div class="card-label" style="color:var(--amber)">HN — Q1 ACTUAL</div>
+        <div style="font-size:9px;line-height:2;color:var(--txt);margin-top:6px">
+          <strong>BD HN:</strong> Lead 7 (45% rr) → Brief 1 (23% rr) → Contract 0<br>
+          <strong>MKT HN:</strong> Lead 0 → Brief 0 → Contract 0<br>
+          <strong>Referral HN:</strong> Lead 4 (46% rr) → Brief 3 (173% rr) → Contract 1 (115% rr)
+        </div>
+        <div class="card-sub" style="color:var(--red)">HN toàn bộ under-perform. MKT HN = 0 activity. BD HN 45% runrate.</div>
+      </div>
+    </div>
+    <div class="data-src">Source: H1 Tracking Performance — Growth 2026 Rev OS AI Workspace</div>
+  </div>
+
+  <!-- ===== SECTION 5: GP2 QB PERFORMANCE ===== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a2)"></div>GP2 Qualified Brief — Revenue Performance (Q1 YTD)</div>
+    <div class="grid-3">
+      <div class="card" style="border-top:3px solid var(--a2)">
+        <div class="card-label">GP2 QB TOTAL</div>
+        <div class="card-value" style="color:var(--a2)">26.6<span style="font-size:10px">B</span></div>
+        <div class="card-sub">VNĐ · All Sources</div>
+        <div style="font-size:20px;font-weight:900;color:var(--red);margin-top:4px">42%</div>
+        <div class="gauge-bar"><div class="gauge-fill" style="width:42%;background:var(--red)"></div></div>
+        <div class="card-sub">Achievement vs H1 Target</div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--green)">
+        <div class="card-label">GP2 BY SOURCE</div>
+        <div style="font-size:9px;line-height:2;color:var(--txt);margin-top:6px">
+          <strong style="color:var(--a2)">BD:</strong> 11.68B <span style="color:var(--red)">(50% achv)</span><br>
+          <strong style="color:var(--green)">Referral:</strong> 10.91B <span style="color:var(--red)">(47% achv)</span><br>
+          <strong style="color:var(--amber)">Marketing:</strong> 4.05B <span style="color:var(--red)">(25% achv)</span>
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--amber)">
+        <div class="card-label">GP2 BY LOCATION</div>
+        <div style="font-size:9px;line-height:2;color:var(--txt);margin-top:6px">
+          <strong>BD HCM:</strong> 6.38B (32% achv)<br>
+          <strong>BD HN:</strong> 5.30B <span style="color:var(--green)">(152% achv)</span><br>
+          <strong>Referral HCM:</strong> 7.88B (40% achv)<br>
+          <strong>Referral HN:</strong> 3.03B <span style="color:var(--green)">(87% achv)</span><br>
+          <strong>MKT HCM:</strong> 3.05B (22% achv)<br>
+          <strong>MKT HN:</strong> 1.00B (41% achv)
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:8px;padding:8px 12px;background:rgba(255,80,80,0.08);border-left:3px solid var(--red);border-radius:4px;font-size:9px;color:var(--txt)">
+      <strong style="color:var(--red)">⚠ Revenue Gap:</strong> GP2 QB chỉ đạt 42% plan. Marketing HCM worst performer (22%). BD HN bất ngờ over-achieve (152%) nhờ deal lớn. Referral vẫn là channel hiệu quả nhất (47% achv với CR cao nhất across funnel).
+    </div>
+    <div class="data-src">Source: H1 Tracking Performance — GP2 QB Performance section</div>
+  </div>
+
+  <!-- ===== SECTION 6: PRODUCT MIX — COE BREAKDOWN ===== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a2)"></div>Product Intelligence — GP2 by CoE (Business Plan 2026)</div>
+    <table>
+      <thead><tr><th>CoE</th><th>PMAX (M)</th><th>SME (M)</th><th>GLOBAL (M)</th><th>TOTAL (M)</th><th>% MIX</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Media</strong></td><td class="mono">111,035</td><td class="mono">28,305</td><td class="mono">2,422</td><td class="mono" style="color:var(--a2)">141,762</td><td class="mono" style="font-weight:700;color:var(--a2)">66%</td></tr>
+        <tr><td><strong>Creative</strong></td><td class="mono">19,398</td><td class="mono">1,868</td><td class="mono">3,567</td><td class="mono">24,833</td><td class="mono">12%</td></tr>
+        <tr><td><strong>Influencers</strong></td><td class="mono">12,240</td><td class="mono">2,698</td><td class="mono">0</td><td class="mono">14,938</td><td class="mono">7%</td></tr>
+        <tr><td><strong>Livestream</strong></td><td class="mono">8,582</td><td class="mono">541</td><td class="mono">60</td><td class="mono">9,183</td><td class="mono">4%</td></tr>
+        <tr><td><strong>Strategy Cons</strong></td><td class="mono">8,300</td><td class="mono">0</td><td class="mono">0</td><td class="mono">8,300</td><td class="mono">4%</td></tr>
+        <tr><td><strong>Ecom CM</strong></td><td class="mono">5,269</td><td class="mono">0</td><td class="mono">0</td><td class="mono">5,269</td><td class="mono">2%</td></tr>
+        <tr><td><strong>Strategy Comm</strong></td><td class="mono">4,698</td><td class="mono">0</td><td class="mono">0</td><td class="mono">4,698</td><td class="mono">2%</td></tr>
+        <tr><td><strong>Data Product</strong></td><td class="mono">2,355</td><td class="mono">0</td><td class="mono">802</td><td class="mono">3,157</td><td class="mono">1%</td></tr>
+        <tr><td><strong>Academy</strong></td><td class="mono">2,091</td><td class="mono">0</td><td class="mono">0</td><td class="mono">2,091</td><td class="mono">1%</td></tr>
+        <tr style="background:rgba(26,86,176,0.12);font-weight:700"><td><strong>TOTAL</strong></td><td class="mono">173,968</td><td class="mono">33,412</td><td class="mono">6,851</td><td class="mono" style="color:var(--a2)">214,231</td><td class="mono">100%</td></tr>
+      </tbody>
+    </table>
+    <div class="data-src">Source: COE 2026 working file — BP tab</div>
+  </div>
+
+  <!-- ===== SECTION 7: PRODUCT MIX — SOLUTION VIEW ===== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a2)"></div>Product Intelligence — GP2 by Solution & Client Type</div>
+    <div class="grid-2">
+      <div>
+        <div style="font-size:10px;font-weight:600;color:#90C0F0;margin-bottom:6px;text-transform:uppercase">By Solution (Enterprise)</div>
+        <table>
+          <thead><tr><th>SOLUTION</th><th>GP2 (M)</th><th>% MIX</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Branding</strong></td><td class="mono">78,003</td><td class="mono" style="color:var(--a2);font-weight:700">45%</td></tr>
+            <tr><td><strong>Leadgen</strong></td><td class="mono">53,294</td><td class="mono">31%</td></tr>
+            <tr><td><strong>Ecommerce</strong></td><td class="mono">28,495</td><td class="mono">16%</td></tr>
+            <tr><td><strong>Consulting</strong></td><td class="mono">10,655</td><td class="mono">6%</td></tr>
+            <tr><td><strong>Others</strong></td><td class="mono">3,521</td><td class="mono">2%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:600;color:#90C0F0;margin-bottom:6px;text-transform:uppercase">Client Portfolio</div>
+        <table>
+          <thead><tr><th>METRIC</th><th>PMAX</th><th>SME</th><th>GLOBAL</th><th>TOTAL</th></tr></thead>
+          <tbody>
+            <tr><td><strong># Clients</strong></td><td class="mono">136</td><td class="mono">297</td><td class="mono">43</td><td class="mono" style="font-weight:700">475</td></tr>
+            <tr><td><strong>New</strong></td><td class="mono">73</td><td class="mono">239</td><td class="mono">39</td><td class="mono">351</td></tr>
+            <tr><td><strong>Existing</strong></td><td class="mono">63</td><td class="mono">58</td><td class="mono">4</td><td class="mono">124</td></tr>
+            <tr><td><strong>% New</strong></td><td class="mono">35%</td><td class="mono" style="color:var(--amber)">56%</td><td class="mono" style="color:var(--amber)">72%</td><td class="mono">40%</td></tr>
+            <tr><td><strong>GP2/Client (M)</strong></td><td class="mono" style="color:var(--green)">1,279</td><td class="mono" style="color:var(--red)">113</td><td class="mono">159</td><td class="mono">451</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div style="margin-top:8px;padding:8px 12px;background:rgba(26,86,176,0.08);border-left:3px solid var(--a2);border-radius:4px;font-size:9px;color:var(--txt)">
+      <strong style="color:var(--a2)">📊 Insight:</strong> PMAX Enterprise GP2/client = 1,279M — gấp 11x SME (113M). Branding + Leadgen chiếm 76% revenue. SME phụ thuộc Media (85%) → cần diversify sang Creative & Influencer. New client ratio 40% healthy nhưng GP2 tập trung Existing → retention risk cao.
+    </div>
+    <div class="data-src">Source: COE 2026 working file — BP tab</div>
+  </div>
+
+  <!-- ===== SECTION 8: PRODUCT — DPPC & COST STRUCTURE ===== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a2)"></div>Delivery Cost (DPPC) — By CoE & BU</div>
+    <table>
+      <thead><tr><th>CoE</th><th>PMAX (M)</th><th>SME (M)</th><th>GLOBAL (M)</th><th>TOTAL (M)</th><th>% OF GP2</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Account</strong></td><td class="mono">12,549</td><td class="mono">2,434</td><td class="mono">1,211</td><td class="mono">16,194</td><td class="mono" style="color:var(--red)">31%</td></tr>
+        <tr><td><strong>Media</strong></td><td class="mono">12,089</td><td class="mono">3,405</td><td class="mono">740</td><td class="mono">16,233</td><td class="mono" style="color:var(--red)">31%</td></tr>
+        <tr><td><strong>Creative</strong></td><td class="mono">5,337</td><td class="mono">360</td><td class="mono">363</td><td class="mono">6,059</td><td class="mono">24%</td></tr>
+        <tr><td><strong>Livestream</strong></td><td class="mono">3,129</td><td class="mono">103</td><td class="mono">13</td><td class="mono">3,245</td><td class="mono">35%</td></tr>
+        <tr><td><strong>Influencers</strong></td><td class="mono">2,725</td><td class="mono">374</td><td class="mono">0</td><td class="mono">3,099</td><td class="mono">21%</td></tr>
+        <tr style="background:rgba(26,86,176,0.12);font-weight:700"><td><strong>TOTAL DPPC</strong></td><td class="mono">43,115</td><td class="mono">6,675</td><td class="mono">2,533</td><td class="mono" style="color:var(--amber)">52,323</td><td class="mono">24%</td></tr>
+      </tbody>
+    </table>
+    <div class="data-src">Source: COE 2026 working file — BP tab (DPPC POD)</div>
+  </div>
+
+  <!-- ===== SECTION 9: STRATEGIC DIAGNOSIS ===== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--red)"></div>Agent 2 — Strategic Diagnosis</div>
+    <div class="alert alert-red">
+      <div class="alert-icon">✖</div>
+      <div class="alert-body">
+        <div class="alert-title">FUNNEL COLLAPSE — Contract chỉ 26% runrate (4/18 plan Q1)</div>
+        <div class="alert-text">Bottleneck chính: QL→Brief conversion (36% actual vs 44% plan). BD channel Brief chỉ 51% runrate. Nếu không fix, H1 Contract target 51 deals sẽ chỉ đạt ~15-20 deals. Estimated revenue gap: ~15-20B GP2.</div>
+      </div>
+    </div>
+    <div class="alert alert-red">
+      <div class="alert-icon">✖</div>
+      <div class="alert-body">
+        <div class="alert-title">GP2 QB = 42% ACHIEVEMENT — Miss target 58%</div>
+        <div class="alert-text">Actual GP2 QB: 26.6B vs H1 target ~63B. MKT worst (25% achv). BD HN bất ngờ 152% nhờ 1-2 deal lớn — không sustainable. Cần tăng volume pipeline BD HCM + Referral HCM (đang 40% achv).</div>
+      </div>
+    </div>
+    <div class="alert alert-amber">
+      <div class="alert-icon">⚠</div>
+      <div class="alert-body">
+        <div class="alert-title">HN DEAD ZONE — MKT HN = 0 lead, BD HN = 45% runrate</div>
+        <div class="alert-text">Hà Nội gần như không hoạt động ở MKT channel (0 lead). BD HN Lead = 7 (plan 16). Duy nhất Referral HN có tín hiệu tích cực (173% Brief runrate). Action: Reallocate MKT budget hoặc launch HN-specific campaign.</div>
+      </div>
+    </div>
+    <div class="alert alert-green">
+      <div class="alert-icon">✓</div>
+      <div class="alert-body">
+        <div class="alert-title">REFERRAL = BEST ROI CHANNEL — CR 69% Brief, 43% Contract</div>
+        <div class="alert-text">Referral có CR Brief→QB→Contract cao nhất dù volume thấp (50% Lead plan). GP2 per Referral deal lớn hơn BD deal. Recommendation: Double-down Referral program — tăng incentive, systematize referral ask.</div>
+      </div>
+    </div>
+    <div class="alert alert-amber">
+      <div class="alert-icon">⚠</div>
+      <div class="alert-body">
+        <div class="alert-title">PRODUCT CONCENTRATION RISK — Media 66% GP2, Branding 45% Solution</div>
+        <div class="alert-text">Quá phụ thuộc Media CoE (66% total GP2) và Branding solution (45%). Nếu market shift sang Performance/Ecommerce mà không kịp adapt → revenue risk. SME BU chỉ có Media (85%) → single point of failure.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- TAB 3: AGENT 3 — GTM ACTION -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-a3">
+
+  <!-- ========== CLV RE-PRIORITIZATION (moved from A4) ========== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a3)"></div>CLV-Based Re-Prioritization — Top Revenue Clients</div>
+    <table>
+      <thead><tr><th>CLIENT</th><th>VERTICAL</th><th>SOURCE</th><th>REV JAN-23</th><th>REV JUL-23</th><th>CLV TREND</th><th>BD ACTION</th></tr></thead>
+      <tbody>
+        <tr><td><strong>FE Credit</strong></td><td>Finance</td><td>Passive</td><td class="mono">1,575M</td><td class="mono">-10,875M</td><td><span class="pill pill-danger">DECLINING ↓</span></td><td style="color:var(--red)">URGENT: Revenue drop. Retention meeting needed.</td></tr>
+        <tr><td><strong>Uniqlo</strong></td><td>Fashion</td><td>Passive</td><td class="mono">654M</td><td class="mono">586M</td><td><span class="pill pill-warn">STABLE →</span></td><td>Upsell opportunity. Cross-sell Creative services.</td></tr>
+        <tr><td><strong>Sunhouse</strong></td><td>Home & Elec</td><td>Active</td><td class="mono">482M</td><td class="mono">336M</td><td><span class="pill pill-warn">DECLINING ↓</span></td><td style="color:var(--amber)">Score 84 but CLV declining. Investigate delivery quality.</td></tr>
+        <tr><td><strong>LG Vina</strong></td><td>Beauty</td><td>Active</td><td class="mono">317M</td><td class="mono">127M</td><td><span class="pill pill-danger">DECLINING ↓</span></td><td style="color:var(--red)">60% revenue drop. NPS check + account review.</td></tr>
+        <tr><td><strong>Lock & Lock</strong></td><td>Home & Elec</td><td>Referral</td><td class="mono">286M</td><td class="mono">265M</td><td><span class="pill pill-ok">STABLE →</span></td><td>Healthy client. Upsell eCommerce/Livestream.</td></tr>
+        <tr><td><strong>Vietjet</strong></td><td>Travel</td><td>Passive</td><td class="mono">243M</td><td class="mono">65M</td><td><span class="pill pill-danger">DECLINING ↓</span></td><td style="color:var(--red)">73% drop. Risk of churn. Escalate to BDM.</td></tr>
+        <tr><td><strong>Abbott Pharma</strong></td><td>Health Care</td><td>Referral</td><td class="mono">169M</td><td class="mono">8.5M</td><td><span class="pill pill-danger">DECLINING ↓</span></td><td style="color:var(--red)">95% drop. Likely churned. Post-mortem analysis.</td></tr>
+        <tr><td><strong>Menard Vietnam</strong></td><td>Beauty</td><td>Passive</td><td class="mono">91M</td><td class="mono">150M</td><td><span class="pill pill-ok">GROWING ↑</span></td><td style="color:var(--green)">66% growth. Promote to B-Warm. Increase touchpoints.</td></tr>
+        <tr><td><strong>Colgate</strong></td><td>Beauty</td><td>Passive</td><td class="mono">122M</td><td class="mono">148M</td><td><span class="pill pill-ok">GROWING ↑</span></td><td style="color:var(--green)">22% growth. Maintain momentum. Cross-sell Influencer.</td></tr>
+        <tr><td><strong>Amazon</strong></td><td>Retail</td><td>Passive</td><td class="mono">38M</td><td class="mono">88M</td><td><span class="pill pill-ok">GROWING ↑</span></td><td style="color:var(--green)">132% growth. Fast mover. Upgrade tier from C to B.</td></tr>
+      </tbody>
+    </table>
+    <div class="data-src">Source: Growth VN FY24-26 — CLV (23-25) tab · Revenue by month per client</div>
+  </div>
+
+  <!-- ========== WEEKLY RE-SCORING (moved from A4) ========== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a3)"></div>Weekly Re-Scoring Recommendations</div>
+    <div class="grid-2">
+      <div class="card" style="border-left:4px solid var(--red)">
+        <div class="card-label" style="color:var(--red)">DOWNGRADE CANDIDATES</div>
+        <div style="font-size:9px;line-height:1.8;color:var(--txt);margin-top:4px">
+          <strong>FE Credit:</strong> B-Warm → C-Nurture (revenue -10.8B, negative CLV)<br>
+          <strong>Abbott Pharma:</strong> B-Warm → D-Cold (95% revenue drop, likely churned)<br>
+          <strong>Vietjet:</strong> B-Warm → C-Nurture (73% revenue drop)<br>
+          <strong>LG Vina:</strong> B-Warm → C-Nurture (60% revenue drop)
+        </div>
+      </div>
+      <div class="card" style="border-left:4px solid var(--green)">
+        <div class="card-label" style="color:var(--green)">UPGRADE CANDIDATES</div>
+        <div style="font-size:9px;line-height:1.8;color:var(--txt);margin-top:4px">
+          <strong>Menard Vietnam:</strong> C-Nurture → B-Warm (+66% CLV growth)<br>
+          <strong>Amazon:</strong> C-Nurture → B-Warm (+132% CLV growth)<br>
+          <strong>Colgate:</strong> B-Warm → keep B-Warm (+22%, solid trajectory)<br>
+          <strong>Bông bạch tuyết:</strong> Qualified → push to A-Hot (90% probability)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== ATTACK STRATEGY RECOMMENDATION ========== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a3)"></div>Attack Strategy Recommendation — GTM Playbook</div>
+    <div class="grid-2">
+      <div class="card" style="border-top:3px solid var(--red)">
+        <div class="card-label" style="color:var(--red)">🎯 PENETRATE — New Logo Acquisition</div>
+        <div style="font-size:9px;line-height:1.8;color:var(--txt);margin-top:6px">
+          <strong>Target:</strong> 932 scored companies, 60% chưa contact<br>
+          <strong>Focus Vertical:</strong> Finance (Techcombank 53B), Healthcare (Manulife 24.5B), Automotive (Thaco 14B)<br>
+          <strong>Tactic:</strong> Multi-channel outreach (Call+Email+SMS combo), 3-touch sequence within 7 days<br>
+          <strong>Owner:</strong> Đại (BE mega-deals), Phương (BE mid-tier), Ngọc (SME rapid volume)<br>
+          <strong>KPI:</strong> 15 new meetings/month, target AOV >5B cho BE, >500M cho SME
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--green)">
+        <div class="card-label" style="color:var(--green)">🔄 EXPAND — Upsell & Cross-sell Existing</div>
+        <div style="font-size:9px;line-height:1.8;color:var(--txt);margin-top:6px">
+          <strong>Target:</strong> Growing CLV clients (Menard +66%, Amazon +132%, Colgate +22%)<br>
+          <strong>Focus:</strong> Cross-sell new products — eCommerce, Livestream, Influencer Marketing<br>
+          <strong>Tactic:</strong> Quarterly Business Review → upsell proposal within 2 weeks<br>
+          <strong>Owner:</strong> Hoài My (relationship strength), Thảo (finance vertical deep-dive)<br>
+          <strong>KPI:</strong> 3 upsell deals/month, target expansion revenue +800M-1.2B/quarter
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--amber)">
+        <div class="card-label" style="color:var(--amber)">🛡️ DEFEND — Retention & Win-back</div>
+        <div style="font-size:9px;line-height:1.8;color:var(--txt);margin-top:6px">
+          <strong>At-Risk:</strong> FE Credit (-10.8B), Vietjet (-73%), LG Vina (-60%), Abbott (-95%)<br>
+          <strong>Focus:</strong> NPS survey → root cause analysis → recovery plan within 48h<br>
+          <strong>Tactic:</strong> Executive-to-executive meeting, service recovery offer, dedicated AM<br>
+          <strong>Owner:</strong> CRO escalation for FE Credit/Vietjet; BD Manager for LG Vina<br>
+          <strong>KPI:</strong> Retain 70%+ at-risk revenue, max 2 churns/quarter
+        </div>
+      </div>
+      <div class="card" style="border-top:3px solid var(--a2)">
+        <div class="card-label" style="color:var(--a2)">🤝 REFERRAL — Leverage Satisfied Clients</div>
+        <div style="font-size:9px;line-height:1.8;color:var(--txt);margin-top:6px">
+          <strong>Source Pool:</strong> Hoài My's closed deals (SIG, Kiến Á), Thảo's Biocodex/Mtree<br>
+          <strong>Focus:</strong> Đề nghị referral introduction sau 30 ngày post-contract<br>
+          <strong>Tactic:</strong> "Intro email" template — 3 câu, personal, specific ask<br>
+          <strong>Owner:</strong> All BD members — minimum 2 referral asks/month mỗi người<br>
+          <strong>KPI:</strong> 5 warm referral leads/month, conversion rate target 40%+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== ATTACK DRIVERS — TACTICAL PLAYBOOKS ========== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a3)"></div>Attack Drivers — Tactical Playbooks</div>
+
+    <div style="margin:8px 0 6px;font-size:10px;font-weight:600;color:#90C0F0;text-transform:uppercase">📞 Channel Operation — Tối ưu Mix Call / SMS / Email</div>
+    <table>
+      <thead><tr><th>BD</th><th>Call %</th><th>SMS %</th><th>Email %</th><th>Diagnosis</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Phương</strong></td><td style="color:var(--red)">20%</td><td style="color:var(--green)">150%</td><td style="color:var(--green)">359%</td><td>SMS/Email heavy, Call gap</td><td>Add daily call block 9-11am, target 8 calls</td></tr>
+        <tr><td><strong>Thảo</strong></td><td style="color:var(--red)">19%</td><td style="color:var(--green)">113%</td><td style="color:var(--green)">410%</td><td>Same pattern — email overload</td><td>Shift 30% email effort → call, target 5 calls/day</td></tr>
+        <tr><td><strong>Ngọc</strong></td><td style="color:var(--red)">27%</td><td style="color:var(--amber)">71%</td><td style="color:var(--green)">367%</td><td>Email 367% but 0 Verbal</td><td>Email alone ≠ close. Mandatory call before proposal</td></tr>
+        <tr><td><strong>My</strong></td><td style="color:var(--red)">16%</td><td style="color:var(--amber)">45%</td><td style="color:var(--green)">194%</td><td>Lowest call, best closer</td><td>If call ↑ 50%+ → est. +4-6 closed deals/month</td></tr>
+        <tr><td><strong>Đại</strong></td><td style="color:var(--red)">5%</td><td style="color:var(--red)">7%</td><td style="color:var(--red)">7%</td><td>All channels <10%</td><td>PIP: min 10 calls + 15 SMS + 10 emails/day</td></tr>
+      </tbody>
+    </table>
+    <div class="alert alert-yellow" style="margin-top:8px">
+      <div class="alert-icon">📊</div>
+      <div class="alert-body">
+        <div class="alert-title">CHANNEL INSIGHT — Team-wide Call Deficit</div>
+        <div class="alert-text">Toàn team Call achievement chỉ 5-27%. Email over-indexed (194-410%). Data cho thấy deals chỉ close khi có Call touchpoint — Hoài My (best closer) và Thảo (Verbal 200%) đều có call trong flow. <strong>Rule:</strong> Mọi deal >1B bắt buộc có minimum 2 calls trước khi gửi proposal.</div>
+      </div>
+    </div>
+
+    <div style="margin:16px 0 6px;font-size:10px;font-weight:600;color:#90C0F0;text-transform:uppercase">🎙️ Sales Scripts — Per Stage</div>
+    <div class="grid-2">
+      <div class="card" style="border-left:3px solid var(--a3)">
+        <div class="card-label">COLD CALL → MEETING (Stage 01→02)</div>
+        <div style="font-size:8.5px;line-height:1.7;color:var(--txt);margin-top:4px">
+          <strong>Opening:</strong> "Chào [Tên], tôi là [BD] từ PMAX. Tôi thấy [Company] đang chạy [channel cụ thể]. Chúng tôi đã giúp [similar client] tăng [metric] X%. Anh/chị có 15 phút để trao đổi không?"<br>
+          <strong>Value Hook:</strong> Lead bằng case study cùng vertical. Finance → Techcombank story. Beauty → Menard +66% growth.<br>
+          <strong>CTA:</strong> Book meeting cụ thể ngày/giờ, gửi calendar invite ngay trên call.
+        </div>
+      </div>
+      <div class="card" style="border-left:3px solid var(--amber)">
+        <div class="card-label">PROPOSAL → VERBAL (Stage 03→04)</div>
+        <div style="font-size:8.5px;line-height:1.7;color:var(--txt);margin-top:4px">
+          <strong>Framework:</strong> "Dựa trên brief, chúng tôi recommend [package]. ROI estimate: [X]% trong [timeframe]. So với budget [Y], cost-per-outcome là [Z]."<br>
+          <strong>Closing Trigger:</strong> "Nếu chúng ta đồng ý scope này, timeline sớm nhất để kick-off là [date]. Anh/chị có cần thêm gì trước khi proceed không?"<br>
+          <strong>Urgency:</strong> "Team capacity cho [service] đang full Q2. Nếu confirm tuần này, chúng tôi giữ slot."
+        </div>
+      </div>
+    </div>
+
+    <div style="margin:16px 0 6px;font-size:10px;font-weight:600;color:#90C0F0;text-transform:uppercase">🛡️ Handle Objection — Top 5 Objections</div>
+    <table>
+      <thead><tr><th>#</th><th>OBJECTION</th><th>ROOT CAUSE</th><th>RESPONSE FRAMEWORK</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>"Giá cao quá"</td><td>Chưa thấy ROI</td><td>Shift to value: "Cost per qualified lead chỉ [X]K. So với [competitor], ROI cao hơn [Y]%." Show case study with exact numbers.</td></tr>
+        <tr><td>2</td><td>"Đang dùng agency khác"</td><td>Switching cost anxiety</td><td>"Không cần thay ngay. Bắt đầu với 1 campaign pilot [budget nhỏ]. Nếu outperform → mở rộng." Reduce risk perception.</td></tr>
+        <tr><td>3</td><td>"Để quý sau"</td><td>No urgency</td><td>"Competitor [X] đang chạy mạnh Q1. Nếu đợi Q2, cost-per-click tăng 20-30% theo seasonal trend. Lock rate bây giờ."</td></tr>
+        <tr><td>4</td><td>"Cần hỏi ý kiến sếp"</td><td>Not decision maker</td><td>"Hoàn toàn hiểu. Tôi chuẩn bị 1-page executive summary cho [sếp]. Có thể set meeting 3 bên không?"</td></tr>
+        <tr><td>5</td><td>"Chưa có budget"</td><td>Priority issue</td><td>"Hiểu — vậy nếu ROI estimate [X]M/quý, anh/chị có thể re-allocate từ channel nào đang underperform?"</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ========== TOP 10 CLIENTS — 3 CATEGORIES ========== -->
+  <div class="section">
+    <div class="section-title"><div class="dot" style="background:var(--a3)"></div>Top 10 Clients to Focus — By Strategy</div>
+
+    <div style="margin:8px 0 6px;font-size:10px;font-weight:600;color:#90C0F0;text-transform:uppercase">🎯 Top 10 — New Approach (Highest Potential CLV)</div>
+    <table>
+      <thead><tr><th>#</th><th>CLIENT</th><th>BD</th><th>SEGMENT</th><th>POTENTIAL REV</th><th>GP2%</th><th>STAGE</th><th>WHY PRIORITIZE</th><th>NEXT ACTION</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Techcombank</strong></td><td>Đại</td><td>BE</td><td class="mono" style="color:var(--green)">53.0B</td><td>6%</td><td><span class="pill pill-warm">QB</span></td><td>Largest deal in pipeline. Finance vertical flagship.</td><td style="color:var(--red)">Push presentation week 3. Assign senior support.</td></tr>
+        <tr><td>2</td><td><strong>Manulife</strong></td><td>My</td><td>BE</td><td class="mono" style="color:var(--green)">24.5B</td><td>6%</td><td><span class="pill pill-warm">QB</span></td><td>Insurance mega-deal. R1 done.</td><td>Schedule R2 this week. Prep ROI deck.</td></tr>
+        <tr><td>3</td><td><strong>Thaco Auto</strong></td><td>Phương</td><td>BE</td><td class="mono" style="color:var(--green)">14.0B</td><td>20%</td><td><span class="pill pill-warm">QB</span></td><td>Automotive vertical entry. QS done.</td><td style="color:var(--red)">Book presentation ASAP. Highest GP2% of mega-deals.</td></tr>
+        <tr><td>4</td><td><strong>Kiến Á</strong></td><td>My</td><td>BE</td><td class="mono" style="color:var(--green)">9.0B</td><td>33%</td><td><span class="pill pill-hot">Verbal</span></td><td>High GP2 (33%). Real estate vertical.</td><td style="color:var(--green)">Close this week. Contract negotiation.</td></tr>
+        <tr><td>5</td><td><strong>Biocodex</strong></td><td>Thảo</td><td>BE</td><td class="mono" style="color:var(--green)">8.3B</td><td>30%</td><td><span class="pill pill-hot">Verbal</span></td><td>Healthcare. Upsized from 7.5B. Reviewing HĐ.</td><td style="color:var(--green)">Push close — HĐ review should be final.</td></tr>
+        <tr><td>6</td><td><strong>Euro Style</strong></td><td>Đại</td><td>BE</td><td class="mono">6.0B</td><td>22%</td><td><span class="pill pill-cool">Brief</span></td><td>Fashion vertical. Scope downgraded.</td><td>Re-scope proposal. Push QB within 2 weeks.</td></tr>
+        <tr><td>7</td><td><strong>Đài Linh Group</strong></td><td>Phương</td><td>SME</td><td class="mono">5.7B</td><td>23%</td><td><span class="pill pill-warm">QB</span></td><td>Distribution company. Round 3 revision.</td><td>Set deadline for PP, escalate nếu cần.</td></tr>
+        <tr><td>8</td><td><strong>Nha Khoa Tâm Đức</strong></td><td>Phương</td><td>BE</td><td class="mono">5.0B</td><td>23%</td><td><span class="pill pill-cool">Brief</span></td><td>Healthcare dental. Meeting pending.</td><td>Confirm meeting date today.</td></tr>
+        <tr><td>9</td><td><strong>Chiel MMA</strong></td><td>My</td><td>BE</td><td class="mono">5.0B</td><td>24%</td><td><span class="pill pill-hot">Verbal</span></td><td>Media agency. Good GP2.</td><td style="color:var(--green)">Close this week alongside Kiến Á.</td></tr>
+        <tr><td>10</td><td><strong>Crocs</strong></td><td>Đại</td><td>SME</td><td class="mono">4.4B</td><td>20%</td><td><span class="pill pill-warm">QB</span></td><td>Global brand entry. Waiting feedback.</td><td>Call direct instead of waiting email.</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin:18px 0 6px;font-size:10px;font-weight:600;color:#90C0F0;text-transform:uppercase">🔄 Top 10 — Conversion Deals (Move to Next Stage)</div>
+    <table>
+      <thead><tr><th>#</th><th>CLIENT</th><th>BD</th><th>FROM → TO</th><th>REVENUE</th><th>BLOCKER</th><th>ACTION TO UNBLOCK</th><th>DEADLINE</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Kiến Á</strong></td><td>My</td><td><span class="pill pill-hot">Verbal→Contract</span></td><td class="mono">9.0B</td><td>—</td><td>Push contract signing</td><td style="color:var(--red)">This week</td></tr>
+        <tr><td>2</td><td><strong>Biocodex</strong></td><td>Thảo</td><td><span class="pill pill-hot">Verbal→Contract</span></td><td class="mono">8.3B</td><td>HĐ review</td><td>Follow-up legal team, expedite review</td><td style="color:var(--red)">This week</td></tr>
+        <tr><td>3</td><td><strong>Chiel MMA</strong></td><td>My</td><td><span class="pill pill-hot">Verbal→Contract</span></td><td class="mono">5.0B</td><td>—</td><td>Send final terms + sign</td><td style="color:var(--red)">This week</td></tr>
+        <tr><td>4</td><td><strong>Techcombank</strong></td><td>Đại</td><td><span class="pill pill-warm">QB→Verbal</span></td><td class="mono">53.0B</td><td>Chờ pitch tuần 3</td><td>Present prep + senior BD support</td><td>Next week</td></tr>
+        <tr><td>5</td><td><strong>Thaco Auto</strong></td><td>Phương</td><td><span class="pill pill-warm">QB→Verbal</span></td><td class="mono">14.0B</td><td>Chờ lịch present</td><td>Call book lịch hôm nay</td><td style="color:var(--amber)">This week</td></tr>
+        <tr><td>6</td><td><strong>Đài Linh</strong></td><td>Phương</td><td><span class="pill pill-warm">QB→Verbal</span></td><td class="mono">5.7B</td><td>PP sửa round 3</td><td>Set deadline cho PP team</td><td style="color:var(--amber)">Fri this week</td></tr>
+        <tr><td>7</td><td><strong>Golden Comfee</strong></td><td>Ngọc</td><td><span class="pill pill-warm">QB→Verbal</span></td><td class="mono">3.5B</td><td>—</td><td>Push verbal confirm call</td><td style="color:var(--amber)">This week</td></tr>
+        <tr><td>8</td><td><strong>ILA Việt Nam</strong></td><td>Đại</td><td><span class="pill pill-hot">Verbal→Contract</span></td><td class="mono">2.7B</td><td>—</td><td>Contract negotiation</td><td>This week</td></tr>
+        <tr><td>9</td><td><strong>Samsung LS</strong></td><td>My</td><td><span class="pill pill-warm">QB→Verbal</span></td><td class="mono">1.3B</td><td>QS done</td><td>Push proposal review</td><td>Next week</td></tr>
+        <tr><td>10</td><td><strong>Phú Mỹ Hưng</strong></td><td>Phương</td><td><span class="pill pill-warm">QB→Verbal</span></td><td class="mono">0.7B</td><td>Khách đổi hướng</td><td>Call clarify scope mới</td><td>This week</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin:18px 0 6px;font-size:10px;font-weight:600;color:#90C0F0;text-transform:uppercase">🔁 Top 10 — Renewal / Expansion / Referral</div>
+    <table>
+      <thead><tr><th>#</th><th>CLIENT</th><th>TYPE</th><th>CURRENT REV</th><th>CLV TREND</th><th>OPPORTUNITY</th><th>ACTION</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Menard Vietnam</strong></td><td><span class="pill pill-ok">EXPAND</span></td><td class="mono">150M</td><td style="color:var(--green)">+66% ↑</td><td>Cross-sell Influencer + Livestream (est. +200M)</td><td>QBR meeting → proposal this month</td></tr>
+        <tr><td>2</td><td><strong>Amazon</strong></td><td><span class="pill pill-ok">EXPAND</span></td><td class="mono">88M</td><td style="color:var(--green)">+132% ↑</td><td>Scale eCommerce services (est. +300M)</td><td>Upgrade tier C→B. Increase touchpoints.</td></tr>
+        <tr><td>3</td><td><strong>Colgate</strong></td><td><span class="pill pill-ok">EXPAND</span></td><td class="mono">148M</td><td style="color:var(--green)">+22% ↑</td><td>Cross-sell Creative + Influencer (est. +150M)</td><td>Maintain momentum. Add new products.</td></tr>
+        <tr><td>4</td><td><strong>Lock & Lock</strong></td><td><span class="pill pill-warn">RENEW</span></td><td class="mono">265M</td><td>Stable →</td><td>Renew + upsell eCommerce (est. +100M)</td><td>Contract renewal meeting Q1</td></tr>
+        <tr><td>5</td><td><strong>Uniqlo</strong></td><td><span class="pill pill-warn">RENEW</span></td><td class="mono">586M</td><td>Stable →</td><td>Renew + cross-sell Creative services</td><td>Upsell proposal during renewal discussion</td></tr>
+        <tr><td>6</td><td><strong>BV Sài Gòn (SIG)</strong></td><td><span class="pill pill-ok">REFERRAL</span></td><td class="mono">1.0B</td><td style="color:var(--green)">New ✓</td><td>Healthcare referral network (est. 2-3 referrals)</td><td>Ask Hoài My → referral ask sau 30 ngày</td></tr>
+        <tr><td>7</td><td><strong>Mtree</strong></td><td><span class="pill pill-ok">REFERRAL</span></td><td class="mono">25M</td><td style="color:var(--green)">New ✓</td><td>Thảo's closed deal → referral in SME network</td><td>Referral ask + case study preparation</td></tr>
+        <tr><td>8</td><td><strong>FE Credit</strong></td><td><span class="pill pill-danger">DEFEND</span></td><td class="mono">-10.8B</td><td style="color:var(--red)">Declining ↓</td><td>Retention — prevent full churn (est. save 1.5B)</td><td style="color:var(--red)">Executive meeting THIS WEEK. Service recovery.</td></tr>
+        <tr><td>9</td><td><strong>Vietjet</strong></td><td><span class="pill pill-danger">DEFEND</span></td><td class="mono">65M</td><td style="color:var(--red)">-73% ↓</td><td>Win-back with new travel campaign proposal</td><td style="color:var(--red)">Escalate to BDM. NPS survey.</td></tr>
+        <tr><td>10</td><td><strong>LG Vina</strong></td><td><span class="pill pill-danger">DEFEND</span></td><td class="mono">127M</td><td style="color:var(--red)">-60% ↓</td><td>Account review + delivery quality audit</td><td style="color:var(--amber)">NPS check + root cause within 1 week</td></tr>
+      </tbody>
+    </table>
+    <div class="data-src">Source: AOV Control (25 deals) · CLV FY23-26 · Client Activities Master · BD Scoring 932 companies</div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- TAB 4: AGENT 4 — BD MANAGEMENT -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="panel" id="panel-a4">
+
+    <!-- ========== PER-BD TOP 10 PRIORITY ACTIONS ========== -->
+    <div class="bd-section-title">🎯 Top 10 Priority Actions — Per BD</div>
+
+    <!-- PHƯƠNG — TOP PERFORMER -->
+    <div class="bd-card">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 Phương <span style="color:var(--muted);font-weight:400;font-size:9px">— Top Performer</span></div>
+        <span class="bd-card-badge badge-top">94% Achv · Run Rate 112%</span>
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="bd-channel-row"><span>Call</span><div class="perf-bar"><div class="perf-bar-fill perf-warn" style="width:20%"></div></div><span>20%</span></div>
+        <div class="bd-channel-row"><span>SMS</span><div class="perf-bar"><div class="perf-bar-fill perf-top" style="width:100%"></div></div><span>150%</span></div>
+        <div class="bd-channel-row"><span>Email</span><div class="perf-bar"><div class="perf-bar-fill perf-top" style="width:100%"></div></div><span>359%</span></div>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>#</th><th>Client</th><th>Tier</th><th>Action</th><th>Deadline</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Qualified Brief clients</td><td><span class="pill pill-hot">A-Hot</span></td><td>Push Quotation — đang 100% brief→qual rate</td><td>This week</td></tr>
+          <tr><td>2</td><td>Quotation pending</td><td><span class="pill pill-hot">A-Hot</span></td><td>Follow-up verbal confirm — leverage momentum</td><td>This week</td></tr>
+          <tr><td>3</td><td>High-CLV existing</td><td><span class="pill pill-hot">A-Hot</span></td><td>Cross-sell new products (eCommerce, Livestream)</td><td>Jan 20</td></tr>
+          <tr><td>4</td><td>SMS-responsive leads</td><td><span class="pill pill-warm">B-Warm</span></td><td>Convert SMS engagement → Meeting (150% SMS achv)</td><td>Jan 22</td></tr>
+          <tr><td>5</td><td>New inbound leads</td><td><span class="pill pill-warm">B-Warm</span></td><td>Qualify via SMS (strongest channel)</td><td>Ongoing</td></tr>
+          <tr><td>6</td><td>Stale B-Warm pipeline</td><td><span class="pill pill-warm">B-Warm</span></td><td>Re-engage với email campaign</td><td>Jan 24</td></tr>
+          <tr><td>7</td><td>Call targets</td><td><span class="pill pill-warm">B-Warm</span></td><td>⚠ Tăng call volume (chỉ 20% achv)</td><td>Daily</td></tr>
+          <tr><td>8</td><td>Meeting no-shows</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Reschedule + send case study</td><td>Jan 23</td></tr>
+          <tr><td>9</td><td>Lost deals Q4</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Win-back campaign — market update</td><td>Jan 30</td></tr>
+          <tr><td>10</td><td>New verticals</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Explore F&B / Retail prospects</td><td>Feb</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight">💡 <strong>AI Insight:</strong> Phương đang outperform trên SMS/Email nhưng Call rất thấp (20%). Nếu tăng Call lên 50%+, có thể convert thêm 3-5 meetings/tuần từ B-Warm pipeline. Recommend: Prioritize call block 9-11am cho warm leads.</div>
+    </div>
+
+    <!-- THẢO — GOOD -->
+    <div class="bd-card">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 Thảo <span style="color:var(--muted);font-weight:400;font-size:9px">— Strong Performer</span></div>
+        <span class="bd-card-badge badge-good">90% Achv · Run Rate 108%</span>
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="bd-channel-row"><span>Call</span><div class="perf-bar"><div class="perf-bar-fill perf-warn" style="width:19%"></div></div><span>19%</span></div>
+        <div class="bd-channel-row"><span>SMS</span><div class="perf-bar"><div class="perf-bar-fill perf-top" style="width:100%"></div></div><span>113%</span></div>
+        <div class="bd-channel-row"><span>Email</span><div class="perf-bar"><div class="perf-bar-fill perf-top" style="width:100%"></div></div><span>410%</span></div>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>#</th><th>Client</th><th>Tier</th><th>Action</th><th>Deadline</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Verbal confirm clients</td><td><span class="pill pill-hot">A-Hot</span></td><td>Push Contract — đang 200% verbal achv, close ngay</td><td>This week</td></tr>
+          <tr><td>2</td><td>Finance vertical leads</td><td><span class="pill pill-hot">A-Hot</span></td><td>Deep-dive proposal (Finance specialization)</td><td>This week</td></tr>
+          <tr><td>3</td><td>Quotation stage deals</td><td><span class="pill pill-hot">A-Hot</span></td><td>Negotiate & push verbal confirm</td><td>Jan 20</td></tr>
+          <tr><td>4</td><td>Email-engaged leads</td><td><span class="pill pill-warm">B-Warm</span></td><td>Convert high-email engagement → Meeting</td><td>Jan 22</td></tr>
+          <tr><td>5</td><td>SMS responders</td><td><span class="pill pill-warm">B-Warm</span></td><td>Book meetings từ SMS pipeline (113% achv)</td><td>Ongoing</td></tr>
+          <tr><td>6</td><td>Existing clients upsell</td><td><span class="pill pill-warm">B-Warm</span></td><td>Cross-sell Performance Marketing packages</td><td>Jan 24</td></tr>
+          <tr><td>7</td><td>Call targets</td><td><span class="pill pill-warm">B-Warm</span></td><td>⚠ Tăng call volume (chỉ 19% achv)</td><td>Daily</td></tr>
+          <tr><td>8</td><td>Brief pending clients</td><td><span class="pill pill-warm">B-Warm</span></td><td>Complete brief + submit to COE</td><td>Jan 23</td></tr>
+          <tr><td>9</td><td>Dormant B-Warm</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Nurture sequence — case study + industry report</td><td>Jan 30</td></tr>
+          <tr><td>10</td><td>New leads</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Qualification call + scoring assessment</td><td>Ongoing</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight">💡 <strong>AI Insight:</strong> Thảo có Verbal Confirm 200% — best closer potential. Nhưng Call chỉ 19%. Nếu tăng Call cho Finance vertical leads, estimated +2-3 meetings/tuần. Recommend: Focus call block vào Finance/Insurance prospects 2-4pm.</div>
+    </div>
+
+    <!-- NGỌC — WARN -->
+    <div class="bd-card">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 Ngọc <span style="color:var(--muted);font-weight:400;font-size:9px">— Needs Optimization</span></div>
+        <span class="bd-card-badge badge-warn">76% Achv · Run Rate 91%</span>
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="bd-channel-row"><span>Call</span><div class="perf-bar"><div class="perf-bar-fill perf-critical" style="width:27%"></div></div><span>27%</span></div>
+        <div class="bd-channel-row"><span>SMS</span><div class="perf-bar"><div class="perf-bar-fill perf-warn" style="width:71%"></div></div><span>71%</span></div>
+        <div class="bd-channel-row"><span>Email</span><div class="perf-bar"><div class="perf-bar-fill perf-top" style="width:100%"></div></div><span>367%</span></div>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>#</th><th>Client</th><th>Tier</th><th>Action</th><th>Deadline</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>19 active clients</td><td><span class="pill pill-hot">A-Hot</span></td><td>Review & prioritize top 5 highest-CLV</td><td>This week</td></tr>
+          <tr><td>2</td><td>Meeting-ready leads</td><td><span class="pill pill-hot">A-Hot</span></td><td>Book meetings (current funnel gap: Meeting → Brief)</td><td>This week</td></tr>
+          <tr><td>3</td><td>Brief stage deals</td><td><span class="pill pill-hot">A-Hot</span></td><td>Push Brief → Qualified Brief → Quotation</td><td>Jan 20</td></tr>
+          <tr><td>4</td><td>Email-overload leads</td><td><span class="pill pill-warm">B-Warm</span></td><td>⚠ Shift từ email (367%) → Call/SMS mix</td><td>Daily</td></tr>
+          <tr><td>5</td><td>SMS pipeline</td><td><span class="pill pill-warm">B-Warm</span></td><td>Tăng SMS volume (71% — almost on track)</td><td>Ongoing</td></tr>
+          <tr><td>6</td><td>Cold call targets</td><td><span class="pill pill-warm">B-Warm</span></td><td>⚠ Call chỉ 27% — cần tăng gấp 3x</td><td>Daily</td></tr>
+          <tr><td>7</td><td>Qualified leads</td><td><span class="pill pill-warm">B-Warm</span></td><td>Prepare proposal decks cho top leads</td><td>Jan 22</td></tr>
+          <tr><td>8</td><td>Stale pipeline 30d+</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Re-engage hoặc archive (clean pipeline)</td><td>Jan 24</td></tr>
+          <tr><td>9</td><td>Referral opportunities</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Ask existing 19 clients for referrals</td><td>Jan 30</td></tr>
+          <tr><td>10</td><td>Industry events</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Attend/network tại events Q1</td><td>Feb</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight">💡 <strong>AI Insight:</strong> Ngọc đang email-heavy (367%) nhưng Call chỉ 27%. Channel mix mất cân bằng — email alone không đủ để close. Recommend: Daily call block 9-11am (minimum 5 calls), giảm email volume, tăng SMS follow-up. Target: Call 50%+ trong 2 tuần.</div>
+    </div>
+
+    <!-- MY — WARN -->
+    <div class="bd-card">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 My <span style="color:var(--muted);font-weight:400;font-size:9px">— Best Closer, Low Volume</span></div>
+        <span class="bd-card-badge badge-warn">63% Achv · Run Rate 75%</span>
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="bd-channel-row"><span>Call</span><div class="perf-bar"><div class="perf-bar-fill perf-critical" style="width:16%"></div></div><span>16%</span></div>
+        <div class="bd-channel-row"><span>SMS</span><div class="perf-bar"><div class="perf-bar-fill perf-warn" style="width:45%"></div></div><span>45%</span></div>
+        <div class="bd-channel-row"><span>Email</span><div class="perf-bar"><div class="perf-bar-fill perf-top" style="width:100%"></div></div><span>194%</span></div>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>#</th><th>Client</th><th>Tier</th><th>Action</th><th>Deadline</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Quotation stage deals</td><td><span class="pill pill-hot">A-Hot</span></td><td>Close deals — Quotation 125%, Verbal 150%!</td><td>This week</td></tr>
+          <tr><td>2</td><td>Verbal confirm pending</td><td><span class="pill pill-hot">A-Hot</span></td><td>Push Contract signing — best close rate on team</td><td>This week</td></tr>
+          <tr><td>3</td><td>High-value proposals</td><td><span class="pill pill-hot">A-Hot</span></td><td>Focus closing effort on top 3 deals by value</td><td>Jan 20</td></tr>
+          <tr><td>4</td><td>Activity volume</td><td><span class="pill pill-warm">B-Warm</span></td><td>⚠ Tăng tổng activities (63% — behind schedule)</td><td>Daily</td></tr>
+          <tr><td>5</td><td>Call targets</td><td><span class="pill pill-warm">B-Warm</span></td><td>⚠ Call chỉ 16% — biggest gap, cần tăng 5x</td><td>Daily</td></tr>
+          <tr><td>6</td><td>SMS pipeline</td><td><span class="pill pill-warm">B-Warm</span></td><td>Tăng SMS (45% — halfway, achievable)</td><td>Ongoing</td></tr>
+          <tr><td>7</td><td>New qualified leads</td><td><span class="pill pill-warm">B-Warm</span></td><td>Fast-track qualification (leverage close skills)</td><td>Jan 22</td></tr>
+          <tr><td>8</td><td>Pipeline building</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Expand pipeline — closing skill wasted on low volume</td><td>Jan 30</td></tr>
+          <tr><td>9</td><td>Referral from won deals</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Leverage closed deals for referral introductions</td><td>Jan 30</td></tr>
+          <tr><td>10</td><td>Upskill outreach</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Call training — overcome call reluctance</td><td>Feb</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight">💡 <strong>AI Insight:</strong> My là best closer (Quotation 125%, Verbal 150%) nhưng activity volume thấp nhất team (63%). Đây là ROI opportunity lớn nhất: nếu tăng volume lên 85%+, estimated +4-6 closed deals/month. Recommend: Pair với Phương để learn outreach habits, daily call target minimum 8 calls.</div>
+    </div>
+
+    <!-- ĐẠI — CRITICAL -->
+    <div class="bd-card" style="border-color:rgba(255,68,68,.3)">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 Đại <span style="color:#FF6666;font-weight:400;font-size:9px">— CRITICAL: Intervention Required</span></div>
+        <span class="bd-card-badge badge-critical">8% Achv · Run Rate 10%</span>
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="bd-channel-row"><span>Call</span><div class="perf-bar"><div class="perf-bar-fill perf-critical" style="width:5%"></div></div><span>5%</span></div>
+        <div class="bd-channel-row"><span>SMS</span><div class="perf-bar"><div class="perf-bar-fill perf-critical" style="width:7%"></div></div><span>7%</span></div>
+        <div class="bd-channel-row"><span>Email</span><div class="perf-bar"><div class="perf-bar-fill perf-critical" style="width:7%"></div></div><span>7%</span></div>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>#</th><th>Client</th><th>Tier</th><th>Action</th><th>Deadline</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>—</td><td><span class="pill" style="background:#FF4444;color:#FFF">URGENT</span></td><td>1:1 với Manager — review root cause (8% achv)</td><td>TODAY</td></tr>
+          <tr><td>2</td><td>—</td><td><span class="pill" style="background:#FF4444;color:#FFF">URGENT</span></td><td>Set PIP: daily minimum 15 activities</td><td>TODAY</td></tr>
+          <tr><td>3</td><td>All assigned leads</td><td><span class="pill pill-hot">A-Hot</span></td><td>Re-distribute A-Hot leads to active BDs</td><td>This week</td></tr>
+          <tr><td>4</td><td>—</td><td><span class="pill pill-hot">A-Hot</span></td><td>0 Brief/Quotation/Contract — investigate blockers</td><td>This week</td></tr>
+          <tr><td>5</td><td>Call plan</td><td><span class="pill pill-warm">B-Warm</span></td><td>Start with minimum 10 calls/day</td><td>Daily</td></tr>
+          <tr><td>6</td><td>SMS plan</td><td><span class="pill pill-warm">B-Warm</span></td><td>Minimum 15 SMS follow-ups/day</td><td>Daily</td></tr>
+          <tr><td>7</td><td>Email plan</td><td><span class="pill pill-warm">B-Warm</span></td><td>Minimum 10 emails/day with tracking</td><td>Daily</td></tr>
+          <tr><td>8</td><td>Training</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Shadow Phương/Thảo for 2 days</td><td>Jan 22</td></tr>
+          <tr><td>9</td><td>Tool setup</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Verify CRM/tool access — ensure no technical blockers</td><td>Jan 20</td></tr>
+          <tr><td>10</td><td>Weekly check-in</td><td><span class="pill pill-cool">C-Nurture</span></td><td>Daily standup + weekly 1:1 until achv > 50%</td><td>Ongoing</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight" style="border-left-color:#FF4444">🚨 <strong>CRITICAL ALERT:</strong> Đại đang ở 8% achievement — gần như zero activity. Tất cả channels đều dưới 10%. 0 output (Brief/Quotation/Contract). Cần intervention ngay: (1) 1:1 review root cause, (2) PIP với daily targets, (3) Re-distribute A-Hot leads để tránh mất opportunity. Nếu không improve trong 2 tuần → escalate to HR.</div>
+    </div>
+
+    <!-- ========== AOV CONTROL — FUNNEL & REVENUE ========== -->
+    <div class="bd-section-title">💰 AOV Control — Funnel Revenue & Deal Size Analysis</div>
+    <div class="data-src">Source: AOV_Control_PMAX_BD Google Sheet — 📊 Dashboard + 📋 AOV Input | 25 deals tracked</div>
+
+    <!-- TEAM FUNNEL OVERVIEW -->
+    <div style="margin:12px 0 8px;font-size:10px;font-weight:600;color:#90C0F0;text-transform:uppercase">▌ Team Funnel Overview — Revenue & Conversion</div>
+    <table class="bd-perf-table">
+      <thead>
+        <tr><th>Stage</th><th># Deals</th><th>Total Revenue</th><th>Est GP2</th><th>Avg Rev/Deal</th><th>Avg GP2%</th><th>CR →Next</th></tr>
+      </thead>
+      <tbody>
+        <tr><td style="font-weight:600;color:#FFF">Brief</td><td>24</td><td>148.7B</td><td>21.2B</td><td>6.2B</td><td>14.2%</td><td style="color:#4ADE80;font-weight:700">70.8% →QB</td></tr>
+        <tr><td style="font-weight:600;color:#FFF">Qualified Brief</td><td>17</td><td>129.2B</td><td>16.8B</td><td>7.6B</td><td>13.0%</td><td style="color:#E8A820;font-weight:700">35.3% →Verbal</td></tr>
+        <tr><td style="font-weight:600;color:#FFF">Verbal</td><td>6</td><td>26.0B</td><td>7.4B</td><td>4.3B</td><td>28.3%</td><td style="color:#E8A820;font-weight:700">50.0% →Contract</td></tr>
+        <tr><td style="font-weight:600;color:#22C55E">Contract</td><td>3</td><td>3.8B</td><td>0.7B</td><td>1.3B</td><td>18.8%</td><td style="color:var(--muted)">—</td></tr>
+      </tbody>
+    </table>
+    <div class="bd-insight">💡 <strong>Funnel Diagnosis:</strong> Brief→QB mạnh (70.8%) nhưng QB→Verbal chỉ 35.3% — đây là <strong>biggest bottleneck</strong>. Revenue drop 80% từ QB (129.2B) → Verbal (26.0B). Contract AOV chỉ 1.3B vs Brief AOV 6.2B — deals lớn đang rớt khỏi funnel, chỉ deals nhỏ close được.</div>
+
+    <!-- PER-BD AOV BREAKDOWN -->
+    <div style="margin:18px 0 8px;font-size:10px;font-weight:600;color:#90C0F0;text-transform:uppercase">▌ Per-BD — AOV & Funnel Performance</div>
+    <table class="bd-perf-table">
+      <thead>
+        <tr><th>BD</th><th>Brief #</th><th>Brief Rev</th><th>Avg Deal Size</th><th>QB CR%</th><th>Verbal CR%</th><th>Contract CR%</th><th>Pipeline Value (QB)</th><th>Segment Mix</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="font-weight:600;color:#FFF">Đại</td><td>5</td><td>67.2B</td><td style="color:#60A5FA;font-weight:700">13.4B</td>
+          <td style="color:#4ADE80">80%</td><td style="color:#E8A820">25%</td><td style="color:#FF6666">0%</td>
+          <td>61.2B</td><td>4 BE · 1 SME</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:#FFF">Hoài My</td><td>5</td><td>41.8B</td><td style="color:#60A5FA;font-weight:700">8.4B</td>
+          <td style="color:#22C55E">100%</td><td style="color:#4ADE80">60%</td><td style="color:#E8A820">33%</td>
+          <td>41.8B</td><td>5 BE</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:#FFF">Phương</td><td>4</td><td>25.4B</td><td style="color:#60A5FA;font-weight:700">6.4B</td>
+          <td style="color:#4ADE80">75%</td><td style="color:#FF6666">0%</td><td style="color:var(--muted)">—</td>
+          <td>20.4B</td><td>3 BE · 1 SME</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:#FFF">Thảo</td><td>5</td><td>8.4B</td><td style="color:#E8A820;font-weight:700">1.7B</td>
+          <td style="color:#22C55E">100%</td><td style="color:#E8A820">40%</td><td style="color:#E8A820">50%</td>
+          <td>8.4B</td><td>2 BE · 3 SME</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:#FFF">Ngọc</td><td>5</td><td>5.8B</td><td style="color:#FF6666;font-weight:700">1.2B</td>
+          <td style="color:#E8A820">40%</td><td style="color:#FF6666">0%</td><td style="color:var(--muted)">—</td>
+          <td>3.8B</td><td>1 BE · 4 SME</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:#FFF">Loan</td><td>0</td><td>0</td><td style="color:var(--muted)">—</td>
+          <td style="color:var(--muted)">—</td><td style="color:var(--muted)">—</td><td style="color:var(--muted)">—</td>
+          <td>0</td><td>—</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- KEY DEALS PER BD -->
+    <div style="margin:18px 0 8px;font-size:10px;font-weight:600;color:#90C0F0;text-transform:uppercase">▌ Key Deals Pipeline — Per BD</div>
+
+    <!-- Đại Deals -->
+    <div class="bd-card">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 Đại <span style="color:var(--muted);font-weight:400;font-size:9px">— Largest Pipeline, Zero Close</span></div>
+        <span class="bd-card-badge badge-warn">AOV 13.4B · Pipeline 61.2B</span>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>Client</th><th>Segment</th><th>Stage</th><th>Revenue</th><th>GP2%</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Techcombank</td><td>BE</td><td><span class="pill pill-warm">QB</span></td><td style="font-weight:700">53.0B</td><td>6.0%</td><td>Pitch tuần 3</td></tr>
+          <tr><td>Euro Style</td><td>BE</td><td><span class="pill pill-cool">Brief</span></td><td>6.0B</td><td>22.0%</td><td>Downgrade scope</td></tr>
+          <tr><td>Crocs</td><td>BE→SME</td><td><span class="pill pill-warm">QB</span></td><td>4.4B</td><td>20.0%</td><td>Chờ feedback</td></tr>
+          <tr><td>ILA Việt Nam</td><td>BE</td><td><span class="pill pill-hot">Verbal</span></td><td>2.7B</td><td>14.0%</td><td>QB+Verbal stage</td></tr>
+          <tr><td>Poseidon</td><td>BE</td><td><span class="pill pill-warm">QB</span></td><td>1.1B</td><td>30.0%</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight" style="border-left-color:#D4890A">⚠ <strong>AOV Risk:</strong> Pipeline value cao nhất team (61.2B) nhưng phụ thuộc 79% vào 1 deal Techcombank (53B) với GP2 chỉ 6%. Nếu Techcombank fail → pipeline collapse. ILA là deal duy nhất ở Verbal nhưng chỉ 2.7B. Kết hợp với activity 8% → high risk mất toàn bộ pipeline.</div>
+    </div>
+
+    <!-- Hoài My Deals -->
+    <div class="bd-card">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 Hoài My <span style="color:var(--muted);font-weight:400;font-size:9px">— Best Full-Funnel Performer</span></div>
+        <span class="bd-card-badge badge-good">AOV 8.4B · Pipeline 41.8B · 1 Contract</span>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>Client</th><th>Segment</th><th>Stage</th><th>Revenue</th><th>GP2%</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Manulife - Media</td><td>BE</td><td><span class="pill pill-warm">QB</span></td><td style="font-weight:700">24.5B</td><td>6.0%</td><td>Đã QS, present R1</td></tr>
+          <tr><td>Kiến Á</td><td>BE</td><td><span class="pill pill-hot">Verbal</span></td><td>9.0B</td><td>33.0%</td><td>—</td></tr>
+          <tr><td>Chiel MMA</td><td>BE</td><td><span class="pill pill-hot">Verbal</span></td><td>5.0B</td><td>24.0%</td><td>—</td></tr>
+          <tr><td>Samsung Livestream</td><td>BE</td><td><span class="pill pill-warm">QB</span></td><td>1.3B</td><td>25.0%</td><td>Đã QS</td></tr>
+          <tr><td style="color:#22C55E">BV Sài Gòn (SIG)</td><td>BE</td><td><span class="pill" style="background:#197347;color:#FFF">Contract</span></td><td>1.0B</td><td>30.0%</td><td style="color:#22C55E">✅ Đã close</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight" style="border-left-color:#22C55E">✅ <strong>Top Performer:</strong> Duy nhất có full funnel hoạt động. CR 100%→60%→33%. Kiến Á (9B, GP2 33%) và Chiel MMA (5B, GP2 24%) ở Verbal — nếu close = +14B revenue, +4.2B GP2. Manulife deal lớn (24.5B) nhưng GP2 thấp (6%).</div>
+    </div>
+
+    <!-- Phương Deals -->
+    <div class="bd-card">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 Phương <span style="color:var(--muted);font-weight:400;font-size:9px">— High AOV, Stuck at QB</span></div>
+        <span class="bd-card-badge badge-warn">AOV 6.4B · Pipeline 20.4B · 0 Verbal</span>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>Client</th><th>Segment</th><th>Stage</th><th>Revenue</th><th>GP2%</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Thaco Auto</td><td>BE</td><td><span class="pill pill-warm">QB</span></td><td style="font-weight:700">14.0B</td><td>20.0%</td><td>Đã QS, đang đợi lịch present</td></tr>
+          <tr><td>Đài Linh Group</td><td>BE→SME</td><td><span class="pill pill-warm">QB</span></td><td>5.7B</td><td>23.0%</td><td>PP sửa bài round 3</td></tr>
+          <tr><td>Nha Khoa Tâm Đức</td><td>BE</td><td><span class="pill pill-cool">Brief</span></td><td>5.0B</td><td>23.0%</td><td>Đang hẹn meeting</td></tr>
+          <tr><td>Phú Mỹ Hưng</td><td>BE</td><td><span class="pill pill-warm">QB</span></td><td>0.7B</td><td>25→35%</td><td>Khách pending, đổi định hướng</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight" style="border-left-color:#D4890A">⚠ <strong>Bottleneck Alert:</strong> Activity top team (94%) nhưng 0 deal ở Verbal/Contract. Tất cả stuck tại QB. Thaco (14B) + Đài Linh (5.7B) = 19.7B đang chờ present/feedback. Nếu không push Verbal trong 2 tuần → pipeline stale risk.</div>
+    </div>
+
+    <!-- Thảo Deals -->
+    <div class="bd-card">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 Thảo <span style="color:var(--muted);font-weight:400;font-size:9px">— Small Deals, Strong Conversion</span></div>
+        <span class="bd-card-badge badge-good">AOV 1.7B · 1 Verbal 8.3B · 1 Contract</span>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>Client</th><th>Segment</th><th>Stage</th><th>Revenue</th><th>GP2%</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Biocodex</td><td>BE</td><td><span class="pill pill-hot">Verbal</span></td><td style="font-weight:700">8.3B</td><td>30.0%</td><td>Đang review HĐ — upsized from 7.5B</td></tr>
+          <tr><td>Techcombank</td><td>BE</td><td><span class="pill pill-warm">QB</span></td><td>0.3B</td><td>23.0%</td><td>Pending brief lớn</td></tr>
+          <tr><td>InterPetFest</td><td>BE→SME</td><td><span class="pill pill-warm">QB</span></td><td>0.4B</td><td>23.0%</td><td>QS xong khách ghost</td></tr>
+          <tr><td>Tasco Auto</td><td>BE</td><td><span class="pill pill-warm">QB</span></td><td>0.2B</td><td>25.0%</td><td>Khách đổi cấu trúc, pending</td></tr>
+          <tr><td style="color:#22C55E">Mtree</td><td>BE→SME</td><td><span class="pill" style="background:#197347;color:#FFF">Contract</span></td><td>25M</td><td>100%</td><td style="color:#22C55E">✅ Đã kí HĐ</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight" style="border-left-color:#4ADE80">💡 <strong>Opportunity:</strong> Biocodex (8.3B, GP2 30%) là deal lớn nhất ở Verbal — đang review HĐ, cần push close ASAP. Nhưng ngoài Biocodex, các deals khác đều nhỏ (<500M) và nhiều đang pending/ghost. AOV thấp nhì team — cần hunt deals lớn hơn.</div>
+    </div>
+
+    <!-- Ngọc Deals -->
+    <div class="bd-card">
+      <div class="bd-card-head">
+        <div class="bd-card-name">👤 Ngọc <span style="color:var(--muted);font-weight:400;font-size:9px">— Smallest Pipeline, Low Conversion</span></div>
+        <span class="bd-card-badge badge-critical">AOV 1.2B · Pipeline 3.8B · 0 Verbal</span>
+      </div>
+      <table class="bd-mini-table">
+        <thead><tr><th>Client</th><th>Segment</th><th>Stage</th><th>Revenue</th><th>GP2%</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Golden Comfee</td><td>BE</td><td><span class="pill pill-warm">QB</span></td><td style="font-weight:700">3.5B</td><td>19.0%</td><td>—</td></tr>
+          <tr><td>Lách Ca Lách Cách</td><td>BE→SME</td><td><span class="pill pill-warm">QB</span></td><td>0.33B</td><td>23.0%</td><td>Đã debrief cho SME</td></tr>
+          <tr><td>Tiki</td><td>BE</td><td><span class="pill pill-cool">Brief</span></td><td>0.42B</td><td>20.0%</td><td>—</td></tr>
+          <tr><td>Yutang</td><td>BE→SME</td><td><span class="pill pill-cool">Brief</span></td><td>0.35B</td><td>23.0%</td><td>Pinpoint không nhận</td></tr>
+          <tr><td>NIMO TV</td><td>BE→SME</td><td><span class="pill pill-cool">Brief</span></td><td>0.27B</td><td>23.0%</td><td>Pinpoint chưa trả lời</td></tr>
+        </tbody>
+      </table>
+      <div class="bd-insight" style="border-left-color:#FF4444">🚨 <strong>Critical:</strong> Pipeline nhỏ nhất team (3.8B QB). AOV chỉ 1.2B — thấp nhất. QB CR chỉ 40% và 0% Verbal. 3/5 deals đang ở Brief với nhiều deals bị reject (Pinpoint không nhận/chưa trả lời). Golden Comfee (3.5B) chiếm 92% pipeline — single-deal risk cao.</div>
+    </div>
+
+    <!-- ========== TỔNG HỢP ĐÁNH GIÁ FUNNEL + AOV PER BD ========== -->
+    <div class="bd-section-title">🔍 Đánh Giá Tổng Hợp — Funnel × AOV × Activity Per BD</div>
+
+    <!-- ASSESSMENT TABLE -->
+    <table class="bd-perf-table" style="font-size:8.5px">
+      <thead>
+        <tr style="background:#0F2A50"><th>BD</th><th>Activity</th><th>AOV</th><th>Pipeline</th><th>Conversion</th><th>Ưu Tiên #1</th><th>Risk #1</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        <tr style="border-left:3px solid #22C55E">
+          <td style="font-weight:700;color:#FFF">Hoài My</td>
+          <td><span class="bd-card-badge badge-warn">63%</span></td>
+          <td style="color:#60A5FA;font-weight:700">8.4B</td>
+          <td>41.8B</td>
+          <td style="color:#22C55E">100→60→33%</td>
+          <td style="color:#22C55E;font-size:8px">Close Kiến Á (9B) + Chiel MMA (5B) = +14B</td>
+          <td style="color:#FF6666;font-size:8px">Manulife GP2 chỉ 6% — revenue lớn nhưng margin thấp</td>
+          <td style="font-size:8px">Tăng activity volume lên 85%+; push 2 verbal deals to contract tuần này</td>
+        </tr>
+        <tr style="border-left:3px solid #D4890A">
+          <td style="font-weight:700;color:#FFF">Đại</td>
+          <td><span class="bd-card-badge badge-critical">8%</span></td>
+          <td style="color:#60A5FA;font-weight:700">13.4B</td>
+          <td>61.2B</td>
+          <td style="color:#E8A820">80→25→0%</td>
+          <td style="color:#E8A820;font-size:8px">Techcombank (53B) cần push verbal — biggest deal in team</td>
+          <td style="color:#FF6666;font-size:8px">Activity 8% + 0 contract + single-deal dependency 79%</td>
+          <td style="font-size:8px">PIP ngay; 1:1 daily standup; nếu không improve → redistribute Techcombank cho senior BD</td>
+        </tr>
+        <tr style="border-left:3px solid #D4890A">
+          <td style="font-weight:700;color:#FFF">Phương</td>
+          <td><span class="bd-card-badge badge-top">94%</span></td>
+          <td style="color:#60A5FA;font-weight:700">6.4B</td>
+          <td>20.4B</td>
+          <td style="color:#E8A820">75→0→—</td>
+          <td style="color:#E8A820;font-size:8px">Push Thaco (14B) + Đài Linh (5.7B) qua Verbal</td>
+          <td style="color:#FF6666;font-size:8px">0% QB→Verbal — pipeline stuck, có thể stale nếu không close 2 tuần</td>
+          <td style="font-size:8px">Book presentation cho Thaco ASAP; escalate Đài Linh round 3 deadline; tăng call cho conversion</td>
+        </tr>
+        <tr style="border-left:3px solid #4ADE80">
+          <td style="font-weight:700;color:#FFF">Thảo</td>
+          <td><span class="bd-card-badge badge-good">90%</span></td>
+          <td style="color:#E8A820;font-weight:700">1.7B</td>
+          <td>8.4B</td>
+          <td style="color:#4ADE80">100→40→50%</td>
+          <td style="color:#22C55E;font-size:8px">Close Biocodex (8.3B, GP2 30%) — đang review HĐ</td>
+          <td style="color:#E8A820;font-size:8px">AOV thấp; 3 deals pending/ghost; chỉ có 1 deal > 1B</td>
+          <td style="font-size:8px">Close Biocodex tuần này; hunt 2-3 deals BE lớn (>3B); re-engage InterPetFest & Tasco</td>
+        </tr>
+        <tr style="border-left:3px solid #FF4444">
+          <td style="font-weight:700;color:#FFF">Ngọc</td>
+          <td><span class="bd-card-badge badge-warn">76%</span></td>
+          <td style="color:#FF6666;font-weight:700">1.2B</td>
+          <td>3.8B</td>
+          <td style="color:#FF6666">40→0→—</td>
+          <td style="color:#E8A820;font-size:8px">Push Golden Comfee (3.5B) qua Verbal — deal duy nhất có value</td>
+          <td style="color:#FF6666;font-size:8px">Pipeline nhỏ nhất; AOV thấp nhất; 0 Verbal; 3 briefs bị reject</td>
+          <td style="font-size:8px">Focus 100% vào Golden Comfee; shift từ email→call; hunt 3 deals BE mới (>2B); training với Hoài My</td>
+        </tr>
+        <tr style="border-left:3px solid #FF4444">
+          <td style="font-weight:700;color:#FFF">Loan</td>
+          <td><span class="bd-card-badge" style="background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--border)">N/A</span></td>
+          <td style="color:var(--muted)">—</td>
+          <td>0</td>
+          <td style="color:var(--muted)">—</td>
+          <td style="color:var(--muted);font-size:8px">Zero pipeline — cần onboarding hoặc reassignment</td>
+          <td style="color:#FF6666;font-size:8px">Không có activity hoặc deals nào trong system</td>
+          <td style="font-size:8px">Review role & responsibilities; assign mentorship; set 30-day targets</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- STRATEGIC SUMMARY -->
+    <div class="alert alert-red" style="margin-top:14px">
+      <div class="alert-icon">🎯</div>
+      <div class="alert-body">
+        <div class="alert-title">STRATEGIC VERDICT — Revenue Engine Diagnosis</div>
+        <div class="alert-text">
+          <strong>Problem:</strong> Team đang có 148.7B Brief pipeline nhưng chỉ close được 3.8B (2.5%). QB→Verbal là biggest bottleneck (35.3%). 80% revenue potential nằm ở 3 mega-deals: Techcombank (53B), Manulife (24.5B), Thaco (14B) — tất cả đều stuck tại QB.<br><br>
+          <strong>Root Cause:</strong> (1) Conversion skill gap — nhiều BD biết hunt nhưng không biết close; (2) Single-deal dependency — Đại 79%, Ngọc 92% pipeline nằm ở 1 deal; (3) AOV inequality — top 2 BD (Đại 13.4B, My 8.4B) gấp 7-11x bottom 2 (Thảo 1.7B, Ngọc 1.2B).<br><br>
+          <strong>3 Actions Tuần Này:</strong><br>
+          ① Hoài My close Kiến Á + Chiel MMA (est. +14B revenue, +4.2B GP2)<br>
+          ② Thảo close Biocodex (est. +8.3B revenue, +2.5B GP2)<br>
+          ③ Phương book Thaco presentation (est. pipeline advance +14B → Verbal)
+        </div>
+      </div>
+    </div>
+    <div class="alert alert-yellow" style="margin-top:8px">
+      <div class="alert-icon">⚠</div>
+      <div class="alert-body">
+        <div class="alert-title">AOV HEALTH WARNING — Deal Size Erosion</div>
+        <div class="alert-text">
+          Contract AOV (1.3B) = 21% of Brief AOV (6.2B). Nghĩa là deals lớn đang rớt khỏi funnel, chỉ deals nhỏ close thành công. Nếu trend tiếp tục → revenue target sẽ miss vì cần 80+ small deals thay vì 10-15 large deals để đạt target. <strong>Recommend:</strong> Win/loss analysis cho deals >5B bị drop ở QB stage; identify common objection patterns; build objection handling playbook cho big deals.
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== DAILY ACTION PLAN — ALL BDs (moved to bottom) ========== -->
+    <div class="bd-section-title">📋 Daily Action Plan — 19 Mar 2026 (Auto-generated)</div>
+
+    <!-- HOÀI MY -->
+    <div class="alert alert-green">
+      <div class="alert-icon">📋</div>
+      <div class="alert-body">
+        <div class="alert-title">HOÀI MY — Today's Priority List <span style="font-size:8px;color:#4ADE80;font-weight:400">· Best Full-Funnel · AOV 8.4B · Activity 63%</span></div>
+        <div class="alert-text" style="line-height:2">
+          <strong style="color:var(--red)">🔴 URGENT:</strong> Close Kiến Á (9B, GP2 33%) — đang ở Verbal. Push contract signing hôm nay.<br>
+          <strong style="color:var(--red)">🔴 URGENT:</strong> Close Chiel MMA (5B, GP2 24%) — Verbal stage. Follow-up call + send final terms.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> Manulife Media Booking (24.5B) — đã present R1. Schedule R2 within this week. Note: GP2 chỉ 6%.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> Samsung Livestream (1.3B) — đã QS. Push proposal review với client.<br>
+          <strong style="color:var(--muted)">⚪ VOLUME:</strong> Activity đang 63% — cần tăng lên 85%+ tuần này. Call chỉ 16%, target tối thiểu 8 calls/ngày.
+        </div>
+      </div>
+    </div>
+    <!-- ĐẠI -->
+    <div class="alert alert-red">
+      <div class="alert-icon">📋</div>
+      <div class="alert-body">
+        <div class="alert-title">ĐẠI — Today's Priority List <span style="font-size:8px;color:#FF6666;font-weight:400">· CRITICAL · AOV 13.4B · Activity 8%</span></div>
+        <div class="alert-text" style="line-height:2">
+          <strong style="color:var(--red)">🔴 URGENT:</strong> 1:1 với Manager NGAY — review root cause activity 8%. Set PIP daily minimum 15 activities.<br>
+          <strong style="color:var(--red)">🔴 URGENT:</strong> Techcombank (53B, GP2 6%) — Pitch tuần 3. Đây là deal lớn nhất team. Cần present prep + rehearsal.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> ILA Việt Nam (2.7B) — deal duy nhất ở Verbal. Push contract negotiation today.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> Crocs (4.4B, QB) — Chờ feedback. Gọi trực tiếp thay vì chờ email.<br>
+          <strong style="color:var(--muted)">⚪ PIPELINE:</strong> Euro Style (6B) downgrade scope → Review lại deal viability. Poseidon (1.1B) QB → push forward.
+        </div>
+      </div>
+    </div>
+    <!-- PHƯƠNG -->
+    <div class="alert alert-yellow">
+      <div class="alert-icon">📋</div>
+      <div class="alert-body">
+        <div class="alert-title">PHƯƠNG — Today's Priority List <span style="font-size:8px;color:#60A5FA;font-weight:400">· Top Activity 94% · AOV 6.4B · 0 Verbal</span></div>
+        <div class="alert-text" style="line-height:2">
+          <strong style="color:var(--red)">🔴 URGENT:</strong> Thaco Auto (14B, GP2 20%) — đã QS, đang đợi lịch present. Gọi book lịch hôm nay, không chờ passive.<br>
+          <strong style="color:var(--red)">🔴 URGENT:</strong> Đài Linh Group (5.7B, GP2 23%) — PP sửa bài round 3. Set deadline cuối tuần cho PP, escalate nếu cần.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> Nha Khoa Tâm Đức (5B) — đang hẹn meeting. Confirm lịch cụ thể hôm nay.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> Phú Mỹ Hưng (700M) — khách đổi định hướng. Call để clarify scope mới.<br>
+          <strong style="color:var(--muted)">⚪ CONVERSION:</strong> 0% QB→Verbal là biggest gap. Tất cả 3 QB deals cần push presentation/verbal this week. Tăng Call (đang 20%).
+        </div>
+      </div>
+    </div>
+    <!-- THẢO -->
+    <div class="alert alert-green">
+      <div class="alert-icon">📋</div>
+      <div class="alert-body">
+        <div class="alert-title">THẢO — Today's Priority List <span style="font-size:8px;color:#4ADE80;font-weight:400">· Strong 90% · AOV 1.7B · Biocodex 8.3B Verbal</span></div>
+        <div class="alert-text" style="line-height:2">
+          <strong style="color:var(--red)">🔴 URGENT:</strong> Biocodex (8.3B, GP2 30%) — đang review HĐ. Push close tuần này. Deal lớn nhất ở Verbal stage.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> Techcombank small brief (300M) — pending brief lớn. Gọi check timeline với client.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> InterPetFest (400M) — QS xong khách ghost. Thử call direct, nếu không response → archive.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> Tasco Auto (200M) — khách đổi cấu trúc, pending. Follow-up today để clarify new scope.<br>
+          <strong style="color:var(--muted)">⚪ PIPELINE:</strong> AOV thấp (1.7B). Ngoài Biocodex chỉ có deals <500M. Cần hunt 2-3 deals BE >3B tuần này. Call chỉ 19% → target 5 calls/ngày.
+        </div>
+      </div>
+    </div>
+    <!-- NGỌC -->
+    <div class="alert alert-yellow">
+      <div class="alert-icon">📋</div>
+      <div class="alert-body">
+        <div class="alert-title">NGỌC — Today's Priority List <span style="font-size:8px;color:#E8A820;font-weight:400">· AOV 1.2B · Pipeline 3.8B · 0 Verbal</span></div>
+        <div class="alert-text" style="line-height:2">
+          <strong style="color:var(--red)">🔴 URGENT:</strong> Golden Comfee (3.5B, GP2 19%) — deal duy nhất có value ở QB. Push verbal confirm ngay.<br>
+          <strong style="color:var(--red)">🔴 URGENT:</strong> Bông bạch tuyết → Stage 04 (Prob 90%, đã Qualified). Gửi proposal hôm nay.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> ĐH Hồng Bàng (Stage 05, khách hỏi thông tin 12/3). Respond within 24h.<br>
+          <strong style="color:var(--amber)">🟡 FOLLOW-UP:</strong> Lách Ca Lách Cách (330M) — đã debrief cho SME. Check status với SME team.<br>
+          <strong style="color:var(--muted)">⚪ CHANNEL FIX:</strong> Email 367% nhưng Call chỉ 27%. Shift sang minimum 5 calls/ngày. Tiki, Yutang, NIMO TV đều Brief — cần push QB. Pipeline nhỏ nhất team → hunt 3 deals mới >2B.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  PMAX BD OS · 4-Agent Revenue Operations Demo · Real Data từ 6 Google Sheets · Generated 18 Mar 2026<br>
+  Data: BD Scoring (932 co.) · Product Portfolio (COE) · Finance Actual (112.1B Rev) · Delivery Report · CLV FY23-26 · Client Activities Master · AOV Control (25 deals, 148.7B pipeline)
+</div>
+
+<script>
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelector(`.tab[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById(`panel-${tab}`).classList.add('active');
+}
+</script>
+</body>
+</html>
